@@ -218,13 +218,18 @@ export function StudyBoard2({
     })
   ).length;
 
-  const activePdfFilename = getPdfFilename(activePdf);
+  const activePdfFilename = activePdf ? getPdfFilename(activePdf) : 'document.pdf';
   const pdfAnnotations = getPDFAnnotationsByFile(activePdfFilename);
 
   const handleLanguageChange = (nextLang: "en" | "ar") => {
     if (nextLang === language) return;
     setLanguage(nextLang);
     const nextTracks = tracks[nextLang] ?? [];
+    if (nextTracks.length === 0) {
+      // If no tracks for this language, don't proceed (keep previous language)
+      setLanguage(language);
+      return;
+    }
     const firstTrack = nextTracks[0];
     setTrackId(firstTrack?.id ?? "");
     setLessonIndex(0);
@@ -267,7 +272,7 @@ export function StudyBoard2({
     targetLessonNumber: number | undefined,
     seconds: number
   ) => {
-    if (targetLessonNumber !== undefined) {
+    if (targetLessonNumber !== undefined && currentTrack) {
       const targetIdx = currentTrack.lessons.findIndex((l) => l.lesson === targetLessonNumber);
       if (targetIdx >= 0 && targetIdx !== lessonIndex) {
         setLessonIndex(targetIdx);
