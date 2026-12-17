@@ -1,3 +1,6 @@
+/* ─── Font imports ───────────────────────────────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
 /*
  * Tailwind v4 entry
  */
@@ -81,8 +84,9 @@
   --gold-lo:  oklch(0.55 0.092 68);
   --gold-dim: oklch(0.42 0.066 64);
 
-  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
-  --font-body: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-display: "Space Grotesk", sans-serif;        /* Secondary: headings, decorative */
+  --font-body: "Inter", sans-serif;                   /* Main: body, ui */
+  --font-tertiary: "Instrument Sans", sans-serif;    /* Tertiary: accents, special text */
 }
 
 /* ─── Reset ───────────────────────────────────────────────── */
