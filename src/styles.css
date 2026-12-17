@@ -1,5 +1,5 @@
-/* ─── Font imports ───────────────────────────────────────────────────── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap');
+/* ─── Font imports (Arabic editorial Naskh) ─────────────────────────── */
+@import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&display=swap');
 
 /*
  * Tailwind v4 entry
@@ -34,32 +34,46 @@
   --color-ring: var(--ring);
   --color-paper: var(--paper);
   --color-foil: var(--foil);
+  --color-ground: var(--ground);
+  --color-crimson: var(--crimson);
+  --color-espresso: var(--espresso);
+  --color-parchment: var(--parchment);
+  --color-gold: var(--gold);
   --font-display: var(--font-display);
   --font-body: var(--font-body);
+  --font-arabic: var(--font-arabic);
 }
 
 :root {
   --radius: 0.25rem;
-  --background: oklch(0.10 0.005 52);
-  --foreground: oklch(0.90 0.020 76);
-  --card: oklch(0.14 0.007 52);
-  --card-foreground: oklch(0.90 0.020 76);
-  --popover: oklch(0.14 0.007 52);
-  --popover-foreground: oklch(0.90 0.020 76);
-  --primary: oklch(0.66 0.11 70);
-  --primary-foreground: oklch(0.12 0.009 50);
-  --secondary: oklch(0.19 0.009 52);
-  --secondary-foreground: oklch(0.90 0.020 76);
-  --muted: oklch(0.19 0.009 52);
-  --muted-foreground: oklch(0.62 0.020 72);
-  --accent: oklch(0.21 0.016 55);
-  --accent-foreground: oklch(0.90 0.020 76);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.27 0.016 60);
-  --input: oklch(0.27 0.016 60);
-  --ring: oklch(0.66 0.11 70);
-  --paper: oklch(0.90 0.028 76);
-  --foil: oklch(0.72 0.11 72);
+
+  /* ── Mandatory Editorial Palette ─────────────────────────────── */
+  --ground: #0D0D0D;
+  --crimson: #710912;
+  --espresso: #362822;
+  --parchment: #EFE5D2;
+  --gold: #C28D39;
+
+  --background: #0D0D0D;
+  --foreground: #EFE5D2;
+  --card: #16110E;
+  --card-foreground: #EFE5D2;
+  --popover: #16110E;
+  --popover-foreground: #EFE5D2;
+  --primary: #C28D39;
+  --primary-foreground: #0D0D0D;
+  --secondary: #362822;
+  --secondary-foreground: #EFE5D2;
+  --muted: #221915;
+  --muted-foreground: rgba(239, 229, 210, 0.68);
+  --accent: #710912;
+  --accent-foreground: #EFE5D2;
+  --destructive: #710912;
+  --border: #362822;
+  --input: #362822;
+  --ring: #C28D39;
+  --paper: #EFE5D2;
+  --foil: #C28D39;
 
   /*
    * Eight visually distinct book colors — Salafi palette.
@@ -79,14 +93,15 @@
   --book-depth: 32px;
 
   /* Gold */
-  --gold-hi:  oklch(0.86 0.148 76);
-  --gold-mid: oklch(0.72 0.122 72);
-  --gold-lo:  oklch(0.55 0.092 68);
-  --gold-dim: oklch(0.42 0.066 64);
+  --gold-hi:  #DFB164;
+  --gold-mid: #C28D39;
+  --gold-lo:  #946926;
+  --gold-dim: #6C4D1E;
 
-  --font-display: "Space Grotesk", sans-serif;        /* Secondary: headings, decorative */
-  --font-body: "Inter", sans-serif;                   /* Main: body, ui */
-  --font-tertiary: "Instrument Sans", sans-serif;    /* Tertiary: accents, special text */
+  /* Editorial Typography (preserved from landing page + classical Arabic) */
+  --font-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-body: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --font-arabic: "Amiri", "Traditional Arabic", "Geeza Pro", "Iowan Old Style", Georgia, serif;
 }
 
 /* ─── Reset ───────────────────────────────────────────────── */
@@ -99,6 +114,9 @@ body {
   margin: 0; min-width: 320px;
   font-family: var(--font-body); font-size: 13px;
   letter-spacing: 0.005em; -webkit-font-smoothing: antialiased;
+}
+[lang="ar"] {
+  font-family: var(--font-arabic);
 }
 button { font: inherit; }
 button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-offset: 4px; }
@@ -120,11 +138,11 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   min-height: 100svh;
   height: 100svh;
   overflow: hidden;
-  /* Richer background: deep warm-black with a subtle vignette and faint amber glow */
+  /* Deep dark ground #0D0D0D with warm espresso/crimson vignette and subtle gold glow */
   background:
-    radial-gradient(ellipse 70% 60% at 72% 50%, oklch(0.16 0.025 48 / 55%), transparent),
-    radial-gradient(ellipse 40% 40% at 15% 80%, oklch(0.15 0.018 52 / 40%), transparent),
-    oklch(0.09 0.006 46);
+    radial-gradient(ellipse 70% 60% at 72% 50%, rgba(54, 40, 34, 0.42), transparent),
+    radial-gradient(ellipse 40% 40% at 15% 80%, rgba(113, 9, 18, 0.16), transparent),
+    var(--ground);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -133,8 +151,8 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 
 .editorial-panel {
   position: sticky; top: 0; height: 100svh;
-  background: oklch(0.11 0.006 50);
-  border-right: 1px solid oklch(0.65 0.07 72 / 9%);
+  background: var(--ground);
+  border-right: 1px solid rgba(194, 141, 57, 0.18);
   display: flex; flex-direction: column;
 }
 .editorial-panel__inner {
@@ -155,8 +173,8 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   font-size: 13px; letter-spacing: 0.045em; line-height: 1;
 }
 .brand-lockup__arabic {
-  color: var(--foil); font-family: var(--font-display);
-  font-size: 12px; letter-spacing: 0.03em; line-height: 1;
+  color: var(--foil); font-family: var(--font-arabic);
+  font-size: 13px; letter-spacing: 0.02em; line-height: 1.1;
 }
 
 .editorial-intro { margin-top: auto; flex-shrink: 0; }
@@ -173,15 +191,15 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 
 .preview-card {
   margin-top: clamp(26px,3.6vh,46px); padding: 20px 22px 18px;
-  border: 1px solid oklch(0.65 0.10 72 / 17%);
-  background: oklch(0.13 0.008 50); flex-shrink: 0;
+  border: 1px solid var(--espresso);
+  background: #14100E; flex-shrink: 0;
   animation: preview-arrive 300ms ease both;
 }
 .preview-card__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
 .preview-card__number { color: var(--foil); font-size: 8px; letter-spacing: 0.16em; font-variant-numeric: tabular-nums; }
 .preview-card__number i { color: oklch(0.50 0.026 64); font-style: normal; }
 .status-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--foil); box-shadow: 0 0 7px oklch(0.66 0.11 70 / 50%); }
-.preview-card__arabic { margin: 0 0 4px; color: var(--foil); font-family: var(--font-display); font-size: 20px; line-height: 1.3; }
+.preview-card__arabic { margin: 0 0 4px; color: var(--foil); font-family: var(--font-arabic); font-size: 22px; line-height: 1.3; }
 .preview-card h2 { margin: 0; color: var(--paper); font-family: var(--font-display); font-size: 22px; font-weight: 400; letter-spacing: -0.025em; }
 .preview-card__english { margin: 3px 0 0; color: oklch(0.58 0.026 64); font-size: 8px; letter-spacing: 0.08em; text-transform: uppercase; }
 .preview-card__button {
@@ -417,10 +435,10 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 
 .book__arabic {
   color: var(--gold-hi);
-  font-family: var(--font-display);
+  font-family: var(--font-arabic);
   font-size: clamp(20px, 2.1vw, 30px);
-  line-height: 1; text-align: center; white-space: nowrap;
-  text-shadow: 0 1px 4px oklch(0.02 0.003 44 / 85%), 0 0 14px oklch(0.70 0.12 74 / 18%);
+  line-height: 1.1; text-align: center; white-space: nowrap;
+  text-shadow: 0 1px 4px oklch(0.02 0.003 44 / 85%), 0 0 14px rgba(194, 141, 57, 0.2);
 }
 
 .book__star {
@@ -502,7 +520,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 
 .study-paper__heading { max-width: 580px; padding: 22px 0 18px; }
 .study-paper__kicker { margin: 0 0 10px; color: oklch(0.49 0.072 61); font-size: 7px; letter-spacing: 0.18em; }
-.study-paper__arabic { margin: 0 0 2px; color: oklch(0.37 0.085 50); font-family: var(--font-display); font-size: 24px; line-height: 1.3; }
+.study-paper__arabic { margin: 0 0 2px; color: var(--crimson); font-family: var(--font-arabic); font-size: 24px; line-height: 1.3; }
 .study-paper__heading h2 {
   margin: 0; color: oklch(0.17 0.023 50); font-family: var(--font-display);
   font-size: clamp(28px,3.3vw,44px); font-weight: 400; letter-spacing: -0.040em; line-height: 1;
@@ -563,9 +581,9 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 
 .science-filter__btn {
   padding: 5px 12px;
-  border: 1px solid oklch(0.65 0.07 72 / 20%);
+  border: 1px solid var(--espresso);
   background: transparent;
-  color: oklch(0.62 0.018 72);
+  color: rgba(239, 229, 210, 0.65);
   font-size: 8px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -576,9 +594,9 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 
 .science-filter__btn--active,
 .science-filter__btn:hover {
-  border-color: oklch(0.72 0.11 72 / 50%);
-  background: oklch(0.72 0.11 72 / 8%);
-  color: var(--foil);
+  border-color: var(--gold);
+  background: rgba(113, 9, 18, 0.35);
+  color: var(--parchment);
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -784,4 +802,17 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   EDITORIAL UTILITY HELPERS (Workspace, Dashboards, Study Board)
+═══════════════════════════════════════════════════════════ */
+
+.font-display { font-family: var(--font-display); }
+.font-body { font-family: var(--font-body); }
+.font-arabic { font-family: var(--font-arabic); }
+
+.editorial-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #362822 #0D0D0D;
 }

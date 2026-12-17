@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { formatTimestamp } from '@/utils/youtubePlayer';
 
 // ─── Type Definitions ─────────────────────────────────────────────────
 
@@ -12,64 +13,135 @@ export interface CompletionKey {
 export interface TimestampedNote {
   id: string;
   text: string;
-  timestamp?: number; // seconds in lecture video
+  seconds?: number | undefined;
+  formattedTime?: string | undefined;
+  /** Legacy v3 field retained for backwards-compatible reads */
+  timestamp?: number | undefined;
   createdAt: number;
   updatedAt: number;
 }
 
-export interface PDFAnnotation {
+export type PDFAnnotationType = 'highlight' | 'underline' | 'comment';
+
+export interface PDFAnnotationMeta {
   id: string;
-  pageNumber: number;
-  text: string;
-  lectureTimestamp?: number; // optional link back to lecture timestamp
-  lectureSeconds?: number; // optional video seconds (for precise seeking)
-  type?: 'comment' | 'highlight' | 'underline'; // annotation type
-  color?: string; // highlight color if applicable
+  page: number;
+  color: string;
+  /** Optional link back to a specific lecture moment */
+  lessonNumber?: number | undefined;
+  lessonTitle?: string | undefined;
+  lectureSeconds?: number | undefined;
+  lectureTimestampFormatted?: string | undefined;
   createdAt: number;
   updatedAt: number;
 }
+
+export interface PDFHighlightAnnotation extends PDFAnnotationMeta {
+  type: 'highlight';
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  text?: string | undefined;
+}
+
+export interface PDFUnderlineAnnotation extends PDFAnnotationMeta {
+  type: 'underline';
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  text?: string | undefined;
+}
+
+export interface PDFCommentAnnotation extends PDFAnnotationMeta {
+  type: 'comment';
+  x: number;
+  y: number;
+  text: string;
+}
+
+export type PDFAnnotation =
+  | PDFHighlightAnnotation
+  | PDFUnderlineAnnotation
+  | PDFCommentAnnotation;
+
+export type NewPDFAnnotationInput =
+  | {
+      type: 'highlight';
+      page: number;
+      color: string;
+      x: number;
+      y: number;
+      w: number;
+      h: number;
+      text?: string | undefined;
+      lessonNumber?: number | undefined;
+      lessonTitle?: string | undefined;
+      lectureSeconds?: number | undefined;
+      lectureTimestampFormatted?: string | undefined;
+    }
+  | {
+      type: 'underline';
+      page: number;
+      color: string;
+      x1: number;
+      y1: number;
+      x2: number;
+      y2: number;
+      text?: string | undefined;
+      lessonNumber?: number | undefined;
+      lessonTitle?: string | undefined;
+      lectureSeconds?: number | undefined;
+      lectureTimestampFormatted?: string | undefined;
+    }
+  | {
+      type: 'comment';
+      page: number;
+      color: string;
+      x: number;
+      y: number;
+      text: string;
+      lessonNumber?: number | undefined;
+      lessonTitle?: string | undefined;
+      lectureSeconds?: number | undefined;
+      lectureTimestampFormatted?: string | undefined;
+    };
 
 export interface LastPosition {
   scienceId: string;
   bookId: string;
   trackId: string;
+  language?: 'en' | 'ar' | undefined;
   lessonIndex: number;
   lectureSeconds: number;
   timestamp: number;
 }
 
-export interface AlBasirahStateV3 {
-  v: 3; // version
-  
-  // Completion: "scienceId:bookId:trackId:lessonNumber" → boolean
+export interface AlBasirahStateV4 {
+  v: 4;
+  /** "scienceId:bookId:trackId:lessonNumber" -> boolean */
   completedLessons: Record<string, boolean>;
-  
-  // General notes (freeform): "scienceId:bookId:trackId:lessonNumber" → text
+  /** "scienceId:bookId:trackId:lessonNumber" -> text */
   generalNotes: Record<string, string>;
-  
-  // Timestamped notes: "scienceId:bookId:trackId:lessonNumber" → array of notes with timestamps
+  /** "scienceId:bookId:trackId:lessonNumber" -> TimestampedNote[] */
   timestampedNotes: Record<string, TimestampedNote[]>;
-  
-  // PDF annotations: "scienceId:bookId:pageNumber" → array of annotations
+  /**
+   * PDF annotations keyed strictly by PDF filename (e.g. "Thalāthah...pdf"),
+   * using normalized 0..1 page coordinates so zooming/scrolling stay locked to the page.
+   */
   pdfAnnotations: Record<string, PDFAnnotation[]>;
-  
-  // Last position (resume)
   lastPosition: LastPosition | null;
-  
-  // Layout preference
   layoutMode: '3col' | 'lessons-below';
-  
-  // Active stage per science
   activeStage: Record<string, number>;
-  
-  // Timestamp
   lastUpdated: number;
 }
 
-const STORAGE_KEY = 'alBasirah_state_v3';
+export const STORAGE_KEY = 'alBasirah_state_v4';
+export const LEGACY_STORAGE_KEY_V3 = 'alBasirah_state_v3';
 
-const DEFAULT_STATE: AlBasirahStateV3 = {
-  v: 3,
+const DEFAULT_STATE: AlBasirahStateV4 = {
+  v: 4,
   completedLessons: {},
   generalNotes: {},
   timestampedNotes: {},
@@ -80,81 +152,129 @@ const DEFAULT_STATE: AlBasirahStateV3 = {
   lastUpdated: Date.now(),
 };
 
-// ─── Helper Functions ─────────────────────────────────────────────────
+// ─── Key Helpers ──────────────────────────────────────────────────────
 
-function getCompletionKey(key: CompletionKey): string {
+export function getCompletionKey(key: CompletionKey): string {
   return `${key.scienceId}:${key.bookId}:${key.trackId}:${key.lessonNumber}`;
 }
 
-function getPDFAnnotationKey(scienceId: string, bookId: string, pageNumber: number): string {
-  return `${scienceId}:${bookId}:${pageNumber}`;
+function createId(prefix: string): string {
+  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-// ─── Main Hook ─────────────────────────────────────────────────
+// ─── Migration & Storage Helpers ──────────────────────────────────────
+
+interface LegacyStateV3 {
+  v?: number;
+  completedLessons?: Record<string, boolean>;
+  generalNotes?: Record<string, string>;
+  timestampedNotes?: Record<string, TimestampedNote[]>;
+  lastPosition?: LastPosition | null;
+  layoutMode?: '3col' | 'lessons-below';
+  activeStage?: Record<string, number>;
+  lastUpdated?: number;
+}
+
+function migrateLegacyV3State(raw: LegacyStateV3): AlBasirahStateV4 {
+  const migratedNotes: Record<string, TimestampedNote[]> = {};
+  if (raw.timestampedNotes) {
+    for (const [k, notes] of Object.entries(raw.timestampedNotes)) {
+      migratedNotes[k] = notes.map((n) => {
+        const secs = n.seconds ?? n.timestamp;
+        return {
+          ...n,
+          seconds: secs,
+          formattedTime:
+            n.formattedTime ?? (secs !== undefined ? formatTimestamp(secs) : undefined),
+        };
+      });
+    }
+  }
+
+  return {
+    v: 4,
+    completedLessons: raw.completedLessons ?? {},
+    generalNotes: raw.generalNotes ?? {},
+    timestampedNotes: migratedNotes,
+    pdfAnnotations: {},
+    lastPosition: raw.lastPosition ?? null,
+    layoutMode: raw.layoutMode ?? '3col',
+    activeStage: raw.activeStage ?? { aqidah: 1 },
+    lastUpdated: raw.lastUpdated ?? Date.now(),
+  };
+}
+
+function readPersistedState(): AlBasirahStateV4 {
+  if (typeof window === 'undefined' || !window.localStorage) {
+    return DEFAULT_STATE;
+  }
+
+  try {
+    const v4Raw = window.localStorage.getItem(STORAGE_KEY);
+    if (v4Raw) {
+      const parsed = JSON.parse(v4Raw) as Partial<AlBasirahStateV4>;
+      return {
+        ...DEFAULT_STATE,
+        ...parsed,
+        v: 4,
+        completedLessons: parsed.completedLessons ?? {},
+        generalNotes: parsed.generalNotes ?? {},
+        timestampedNotes: parsed.timestampedNotes ?? {},
+        pdfAnnotations: parsed.pdfAnnotations ?? {},
+        activeStage: parsed.activeStage ?? { aqidah: 1 },
+      };
+    }
+
+    const v3Raw = window.localStorage.getItem(LEGACY_STORAGE_KEY_V3);
+    if (v3Raw) {
+      const migrated = migrateLegacyV3State(JSON.parse(v3Raw) as LegacyStateV3);
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
+      return migrated;
+    }
+  } catch (err) {
+    console.error('Failed to load study state from localStorage:', err);
+  }
+
+  return DEFAULT_STATE;
+}
+
+function writePersistedState(state: AlBasirahStateV4): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (err) {
+    console.error('Failed to save study state to localStorage:', err);
+  }
+}
+
+// ─── Main Hook ────────────────────────────────────────────────────────
 
 export function useStudyState() {
-  const [state, setState] = useState<AlBasirahStateV3>(DEFAULT_STATE);
+  const [state, setState] = useState<AlBasirahStateV4>(DEFAULT_STATE);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from localStorage on mount
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as AlBasirahStateV3;
-        setState(parsed);
-      }
-    } catch (e) {
-      console.error('Failed to load study state:', e);
-    }
+    setState(readPersistedState());
     setIsLoaded(true);
   }, []);
 
-  // Save to localStorage immediately on change
-  const saveState = useCallback((updates: Partial<AlBasirahStateV3>) => {
+  const updateState = useCallback((updater: (prev: AlBasirahStateV4) => AlBasirahStateV4) => {
     setState((prev) => {
-      const updated: AlBasirahStateV3 = {
-        ...prev,
-        ...updates,
+      const next: AlBasirahStateV4 = {
+        ...updater(prev),
+        v: 4,
         lastUpdated: Date.now(),
       };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      } catch (e) {
-        console.error('Failed to save study state:', e);
-      }
-      return updated;
+      writePersistedState(next);
+      return next;
     });
-  }, []);
-
-  // Guard on visibility change
-  useEffect(() => {
-    const handleVisibilityChange = () => {
-      if (document.hidden) {
-        const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || JSON.stringify(DEFAULT_STATE));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, []);
-
-  // Guard on beforeunload
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      const current = JSON.parse(localStorage.getItem(STORAGE_KEY) || JSON.stringify(DEFAULT_STATE));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(current));
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, []);
 
   // ─── Completion Management ─────────────────────────────────────────
 
   const isLessonComplete = useCallback(
     (key: CompletionKey): boolean => {
-      const keyStr = getCompletionKey(key);
-      return state.completedLessons[keyStr] || false;
+      return Boolean(state.completedLessons[getCompletionKey(key)]);
     },
     [state.completedLessons]
   );
@@ -162,19 +282,22 @@ export function useStudyState() {
   const toggleLessonComplete = useCallback(
     (key: CompletionKey) => {
       const keyStr = getCompletionKey(key);
-      const updated = { ...state.completedLessons };
-      updated[keyStr] = !updated[keyStr];
-      saveState({ completedLessons: updated });
+      updateState((prev) => ({
+        ...prev,
+        completedLessons: {
+          ...prev.completedLessons,
+          [keyStr]: !prev.completedLessons[keyStr],
+        },
+      }));
     },
-    [state.completedLessons, saveState]
+    [updateState]
   );
 
   // ─── General Notes Management ───────────────────────────────────────
 
   const getGeneralNote = useCallback(
     (key: CompletionKey): string => {
-      const keyStr = getCompletionKey(key);
-      return state.generalNotes[keyStr] || '';
+      return state.generalNotes[getCompletionKey(key)] ?? '';
     },
     [state.generalNotes]
   );
@@ -182,179 +305,295 @@ export function useStudyState() {
   const saveGeneralNote = useCallback(
     (key: CompletionKey, note: string) => {
       const keyStr = getCompletionKey(key);
-      const updated = { ...state.generalNotes };
-      if (note.trim()) {
-        updated[keyStr] = note;
-      } else {
-        delete updated[keyStr];
-      }
-      saveState({ generalNotes: updated });
+      updateState((prev) => {
+        const nextNotes = { ...prev.generalNotes };
+        if (note.trim()) {
+          nextNotes[keyStr] = note;
+        } else {
+          delete nextNotes[keyStr];
+        }
+        return { ...prev, generalNotes: nextNotes };
+      });
     },
-    [state.generalNotes, saveState]
+    [updateState]
   );
 
   // ─── Timestamped Notes Management ───────────────────────────────────
 
   const getTimestampedNotes = useCallback(
     (key: CompletionKey): TimestampedNote[] => {
-      const keyStr = getCompletionKey(key);
-      return state.timestampedNotes[keyStr] || [];
+      return state.timestampedNotes[getCompletionKey(key)] ?? [];
     },
     [state.timestampedNotes]
   );
 
   const addTimestampedNote = useCallback(
-    (key: CompletionKey, text: string, timestamp?: number) => {
+    (key: CompletionKey, text: string, seconds?: number, formattedTime?: string): string => {
       const keyStr = getCompletionKey(key);
-      const updated = { ...state.timestampedNotes };
-      if (!updated[keyStr]) updated[keyStr] = [];
-      
+      const id = createId('note');
+      const now = Date.now();
+      const resolvedFormatted =
+        formattedTime ?? (seconds !== undefined ? formatTimestamp(seconds) : undefined);
+
       const newNote: TimestampedNote = {
-        id: `note_${Date.now()}_${Math.random()}`,
+        id,
         text,
-        timestamp,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
+        seconds,
+        formattedTime: resolvedFormatted,
+        createdAt: now,
+        updatedAt: now,
       };
-      updated[keyStr].push(newNote);
-      saveState({ timestampedNotes: updated });
-      return newNote.id;
+
+      updateState((prev) => {
+        const existing = prev.timestampedNotes[keyStr] ?? [];
+        return {
+          ...prev,
+          timestampedNotes: {
+            ...prev.timestampedNotes,
+            [keyStr]: [...existing, newNote],
+          },
+        };
+      });
+      return id;
     },
-    [state.timestampedNotes, saveState]
+    [updateState]
   );
 
   const updateTimestampedNote = useCallback(
     (key: CompletionKey, noteId: string, updates: Partial<TimestampedNote>) => {
       const keyStr = getCompletionKey(key);
-      const updated = { ...state.timestampedNotes };
-      if (!updated[keyStr]) return;
-      
-      const idx = updated[keyStr].findIndex(n => n.id === noteId);
-      if (idx >= 0) {
-        updated[keyStr][idx] = {
-          ...updated[keyStr][idx],
-          ...updates,
-          updatedAt: Date.now(),
+      updateState((prev) => {
+        const list = prev.timestampedNotes[keyStr];
+        if (!list) return prev;
+        return {
+          ...prev,
+          timestampedNotes: {
+            ...prev.timestampedNotes,
+            [keyStr]: list.map((n) =>
+              n.id === noteId ? { ...n, ...updates, updatedAt: Date.now() } : n
+            ),
+          },
         };
-        saveState({ timestampedNotes: updated });
-      }
+      });
     },
-    [state.timestampedNotes, saveState]
+    [updateState]
   );
 
   const deleteTimestampedNote = useCallback(
     (key: CompletionKey, noteId: string) => {
       const keyStr = getCompletionKey(key);
-      const updated = { ...state.timestampedNotes };
-      if (!updated[keyStr]) return;
-      
-      updated[keyStr] = updated[keyStr].filter(n => n.id !== noteId);
-      if (updated[keyStr].length === 0) {
-        delete updated[keyStr];
-      }
-      saveState({ timestampedNotes: updated });
+      updateState((prev) => {
+        const list = prev.timestampedNotes[keyStr];
+        if (!list) return prev;
+        const filtered = list.filter((n) => n.id !== noteId);
+        const nextMap = { ...prev.timestampedNotes };
+        if (filtered.length === 0) {
+          delete nextMap[keyStr];
+        } else {
+          nextMap[keyStr] = filtered;
+        }
+        return { ...prev, timestampedNotes: nextMap };
+      });
     },
-    [state.timestampedNotes, saveState]
+    [updateState]
   );
 
-  // ─── PDF Annotations Management ─────────────────────────────────────
+  // ─── Per-PDF-Filename Annotations Management ────────────────────────
 
-  const getPDFAnnotations = useCallback(
-    (scienceId: string, bookId: string, pageNumber: number): PDFAnnotation[] => {
-      const keyStr = getPDFAnnotationKey(scienceId, bookId, pageNumber);
-      return state.pdfAnnotations[keyStr] || [];
+  const getPDFAnnotationsByFile = useCallback(
+    (pdfFilename: string): PDFAnnotation[] => {
+      const list = state.pdfAnnotations[pdfFilename] ?? [];
+      return [...list].sort((a, b) =>
+        a.page !== b.page ? a.page - b.page : a.createdAt - b.createdAt
+      );
     },
     [state.pdfAnnotations]
   );
 
-  const addPDFAnnotation = useCallback(
-    (scienceId: string, bookId: string, pageNumber: number, text: string, lectureTimestamp?: number) => {
-      const keyStr = getPDFAnnotationKey(scienceId, bookId, pageNumber);
-      const updated = { ...state.pdfAnnotations };
-      if (!updated[keyStr]) updated[keyStr] = [];
-      
-      const newAnnotation: PDFAnnotation = {
-        id: `annot_${Date.now()}_${Math.random()}`,
-        pageNumber,
-        text,
-        lectureTimestamp,
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
+  const addPDFAnnotationByFile = useCallback(
+    (pdfFilename: string, input: NewPDFAnnotationInput): PDFAnnotation => {
+      const id = createId('annot');
+      const now = Date.now();
+      const formatted =
+        input.lectureTimestampFormatted ??
+        (input.lectureSeconds !== undefined ? formatTimestamp(input.lectureSeconds) : undefined);
+
+      const created: PDFAnnotation = {
+        ...input,
+        id,
+        page: Math.max(1, Math.floor(input.page)),
+        lectureTimestampFormatted: formatted,
+        createdAt: now,
+        updatedAt: now,
       };
-      updated[keyStr].push(newAnnotation);
-      saveState({ pdfAnnotations: updated });
-      return newAnnotation.id;
+
+      updateState((prev) => {
+        const existing = prev.pdfAnnotations[pdfFilename] ?? [];
+        return {
+          ...prev,
+          pdfAnnotations: {
+            ...prev.pdfAnnotations,
+            [pdfFilename]: [...existing, created],
+          },
+        };
+      });
+
+      return created;
     },
-    [state.pdfAnnotations, saveState]
+    [updateState]
   );
 
-  const deletePDFAnnotation = useCallback(
-    (scienceId: string, bookId: string, pageNumber: number, annotationId: string) => {
-      const keyStr = getPDFAnnotationKey(scienceId, bookId, pageNumber);
-      const updated = { ...state.pdfAnnotations };
-      if (!updated[keyStr]) return;
-      
-      updated[keyStr] = updated[keyStr].filter(a => a.id !== annotationId);
-      if (updated[keyStr].length === 0) {
-        delete updated[keyStr];
+  const updatePDFAnnotationByFile = useCallback(
+    (
+      pdfFilename: string,
+      annotationId: string,
+      updates: {
+        text?: string;
+        color?: string;
+        lessonNumber?: number | undefined;
+        lessonTitle?: string | undefined;
+        lectureSeconds?: number | undefined;
+        lectureTimestampFormatted?: string | undefined;
       }
-      saveState({ pdfAnnotations: updated });
+    ) => {
+      updateState((prev) => {
+        const list = prev.pdfAnnotations[pdfFilename];
+        if (!list) return prev;
+        return {
+          ...prev,
+          pdfAnnotations: {
+            ...prev.pdfAnnotations,
+            [pdfFilename]: list.map((annot) => {
+              if (annot.id !== annotationId) return annot;
+              const nextSeconds =
+                updates.lectureSeconds !== undefined
+                  ? updates.lectureSeconds
+                  : annot.lectureSeconds;
+              const nextFormatted =
+                updates.lectureTimestampFormatted !== undefined
+                  ? updates.lectureTimestampFormatted
+                  : nextSeconds !== undefined
+                    ? formatTimestamp(nextSeconds)
+                    : annot.lectureTimestampFormatted;
+              return {
+                ...annot,
+                ...updates,
+                lectureSeconds: nextSeconds,
+                lectureTimestampFormatted: nextFormatted,
+                updatedAt: Date.now(),
+              } as PDFAnnotation;
+            }),
+          },
+        };
+      });
     },
-    [state.pdfAnnotations, saveState]
+    [updateState]
+  );
+
+  const deletePDFAnnotationByFile = useCallback(
+    (pdfFilename: string, annotationId: string) => {
+      updateState((prev) => {
+        const list = prev.pdfAnnotations[pdfFilename];
+        if (!list) return prev;
+        const filtered = list.filter((a) => a.id !== annotationId);
+        const nextMap = { ...prev.pdfAnnotations };
+        if (filtered.length === 0) {
+          delete nextMap[pdfFilename];
+        } else {
+          nextMap[pdfFilename] = filtered;
+        }
+        return { ...prev, pdfAnnotations: nextMap };
+      });
+    },
+    [updateState]
+  );
+
+  const undoLastPDFAnnotationByFile = useCallback(
+    (pdfFilename: string) => {
+      updateState((prev) => {
+        const list = prev.pdfAnnotations[pdfFilename];
+        if (!list || list.length === 0) return prev;
+        // Remove the most recently created annotation
+        let newestIdx = 0;
+        for (let i = 1; i < list.length; i++) {
+          if ((list[i]?.createdAt ?? 0) >= (list[newestIdx]?.createdAt ?? 0)) {
+            newestIdx = i;
+          }
+        }
+        const nextList = list.filter((_, idx) => idx !== newestIdx);
+        const nextMap = { ...prev.pdfAnnotations };
+        if (nextList.length === 0) {
+          delete nextMap[pdfFilename];
+        } else {
+          nextMap[pdfFilename] = nextList;
+        }
+        return { ...prev, pdfAnnotations: nextMap };
+      });
+    },
+    [updateState]
+  );
+
+  const clearPDFAnnotationsByFile = useCallback(
+    (pdfFilename: string) => {
+      updateState((prev) => {
+        const nextMap = { ...prev.pdfAnnotations };
+        delete nextMap[pdfFilename];
+        return { ...prev, pdfAnnotations: nextMap };
+      });
+    },
+    [updateState]
   );
 
   // ─── Position & Layout ─────────────────────────────────────────────
 
   const setLastPosition = useCallback(
     (position: LastPosition) => {
-      saveState({ lastPosition: position });
+      updateState((prev) => ({ ...prev, lastPosition: position }));
     },
-    [saveState]
+    [updateState]
   );
 
   const setLayoutMode = useCallback(
     (mode: '3col' | 'lessons-below') => {
-      saveState({ layoutMode: mode });
+      updateState((prev) => ({ ...prev, layoutMode: mode }));
     },
-    [saveState]
+    [updateState]
   );
 
   const setActiveStage = useCallback(
     (scienceId: string, stage: number) => {
-      const updated = { ...state.activeStage };
-      updated[scienceId] = stage;
-      saveState({ activeStage: updated });
+      updateState((prev) => ({
+        ...prev,
+        activeStage: { ...prev.activeStage, [scienceId]: stage },
+      }));
     },
-    [state.activeStage, saveState]
+    [updateState]
   );
 
   // ─── Progress Aggregation ──────────────────────────────────────────
 
   const getCompletedCount = useCallback(
     (scienceId: string, bookId: string, trackId: string): number => {
+      const prefix = `${scienceId}:${bookId}:${trackId}:`;
       let count = 0;
-      Object.entries(state.completedLessons).forEach(([key, completed]) => {
-        if (completed && key.startsWith(`${scienceId}:${bookId}:${trackId}:`)) {
+      for (const [key, done] of Object.entries(state.completedLessons)) {
+        if (done && key.startsWith(prefix)) {
           count++;
         }
-      });
+      }
       return count;
     },
     [state.completedLessons]
   );
 
-  const getTotalLessonsInTrack = useCallback(
-    (trackLessons: any[]): number => {
-      return trackLessons.length;
-    },
-    []
-  );
-
   const getOverallProgress = useCallback(
-    (): { completed: number; total: number } => {
+    (totalCurriculumLessons?: number): { completed: number; total: number } => {
       const completed = Object.values(state.completedLessons).filter(Boolean).length;
-      const total = Object.keys(state.completedLessons).length + completed;
-      return { completed, total: Math.max(total, 1) };
+      const total =
+        totalCurriculumLessons !== undefined && totalCurriculumLessons > 0
+          ? totalCurriculumLessons
+          : Math.max(Object.keys(state.completedLessons).length, completed);
+      return { completed, total };
     },
     [state.completedLessons]
   );
@@ -362,34 +601,36 @@ export function useStudyState() {
   return {
     state,
     isLoaded,
-    
+
     // Completion
     isLessonComplete,
     toggleLessonComplete,
-    
+
     // General notes
     getGeneralNote,
     saveGeneralNote,
-    
+
     // Timestamped notes
     getTimestampedNotes,
     addTimestampedNote,
     updateTimestampedNote,
     deleteTimestampedNote,
-    
-    // PDF annotations
-    getPDFAnnotations,
-    addPDFAnnotation,
-    deletePDFAnnotation,
-    
+
+    // PDF annotations keyed by PDF filename
+    getPDFAnnotationsByFile,
+    addPDFAnnotationByFile,
+    updatePDFAnnotationByFile,
+    deletePDFAnnotationByFile,
+    undoLastPDFAnnotationByFile,
+    clearPDFAnnotationsByFile,
+
     // Position & layout
     setLastPosition,
     setLayoutMode,
     setActiveStage,
-    
+
     // Progress
     getCompletedCount,
-    getTotalLessonsInTrack,
     getOverallProgress,
   };
 }

@@ -1,20 +1,19 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { ArrowLeft, ExternalLink, Clock, Trash2 } from 'lucide-react';
-import { useStudyState, CompletionKey, TimestampedNote } from '@/hooks/useStudyState3';
-import { loadYouTubeAPI, getCurrentPlaybackTime, seekToTime, formatTimestamp } from '@/utils/youtubePlayer';
-
-interface Lesson {
-  lesson: number;
-  videoId: string;
-  title: string;
-}
-
-interface Track {
-  id: string;
-  label: string;
-  level: string;
-  lessons: Lesson[];
-}
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { ArrowLeft } from "lucide-react";
+import { getPdfFilename, type PDFSource, type Track } from "@/data/curriculum";
+import {
+  useStudyState,
+  type CompletionKey,
+  type TimestampedNote,
+} from "@/hooks/useStudyState3";
+import {
+  YouTubeLecturePlayer,
+  type PendingSeekRequest,
+  type YouTubePlayerStatus,
+} from "./study/YouTubeLecturePlayer";
+import { NotesPanel } from "./study/NotesPanel";
+import { LessonsPanel } from "./study/LessonsPanel";
+import { PDFAnnotationPanel } from "./study/PDFAnnotationPanel";
 
 interface StudyBoardProps {
   scienceId: string;
@@ -22,8 +21,8 @@ interface StudyBoardProps {
   bookTitle: string;
   arabicTitle: string;
   pdfs: {
-    en: { viewUrl: string; previewUrl: string };
-    ar: { viewUrl: string; previewUrl: string };
+    en: PDFSource;
+    ar: PDFSource;
   };
   tracks: { en: Track[]; ar: Track[] };
   onBack: () => void;
@@ -40,587 +39,458 @@ export function StudyBoard2({
   onBack,
   onDashboard,
 }: StudyBoardProps) {
-  const { 
-    state, 
-    isLoaded, 
-    isLessonComplete, 
-    toggleLessonComplete, 
-    getGeneralNote, 
+  const {
+    state,
+    isLoaded,
+    isLessonComplete,
+    toggleLessonComplete,
+    getGeneralNote,
     saveGeneralNote,
     getTimestampedNotes,
     addTimestampedNote,
+    updateTimestampedNote,
     deleteTimestampedNote,
-    setLayoutMode, 
-    setLastPosition 
+    getPDFAnnotationsByFile,
+    addPDFAnnotationByFile,
+    updatePDFAnnotationByFile,
+    deletePDFAnnotationByFile,
+    undoLastPDFAnnotationByFile,
+    clearPDFAnnotationsByFile,
+    setLayoutMode,
+    setLastPosition,
   } = useStudyState();
-  
-  const videoPlayerRef = useRef<HTMLDivElement>(null);
-  const youtubePlayerRef = useRef<unknown>(null);
-  
-  const [language, setLanguage] = useState<'en' | 'ar'>('en');
-  const [trackId, setTrackId] = useState<string>('');
+
+  const [language, setLanguage] = useState<"en" | "ar">("en");
+  const [trackId, setTrackId] = useState<string>("");
   const [lessonIndex, setLessonIndex] = useState(0);
-  const [videoTime, setVideoTime] = useState(0);
-  const [noteText, setNoteText] = useState('');
-  const [timestampedNotes, setTimestampedNotes] = useState<TimestampedNote[]>([]);
-  const [youtubeAPIReady, setYoutubeAPIReady] = useState(false);
+  const [liveSeconds, setLiveSeconds] = useState(0);
+  const [noteText, setNoteText] = useState("");
+  const [playerStatus, setPlayerStatus] = useState<YouTubePlayerStatus>("loading");
+  const [pendingSeek, setPendingSeek] = useState<PendingSeekRequest | null>(null);
+  const [activePdf, setActivePdf] = useState<PDFSource>(pdfs.en);
+  const [teacherPdfPrompt, setTeacherPdfPrompt] = useState<{
+    trackLabel: string;
+    pdf: PDFSource;
+  } | null>(null);
 
-  // Load YouTube API on mount
+  const initializedRef = useRef(false);
+
+  // Initialize language, track, lesson, and PDF on mount
   useEffect(() => {
-    loadYouTubeAPI().then(() => {
-      setYoutubeAPIReady(true);
-    }).catch((err) => {
-      console.error('Failed to load YouTube API:', err);
-    });
-  }, []);
-
-  // Initialize on mount
-  useEffect(() => {
-    if (!isLoaded) return;
-
-    const availableTracks = tracks[language] || [];
-    if (availableTracks.length > 0 && !trackId) {
-      setTrackId(availableTracks[0].id);
-    }
+    if (!isLoaded || initializedRef.current) return;
+    initializedRef.current = true;
 
     const lastPos = state.lastPosition;
     if (lastPos && lastPos.scienceId === scienceId && lastPos.bookId === bookId) {
-      setLanguage('en'); // language not stored in v3, default to EN
-      setTrackId(lastPos.trackId);
-      setLessonIndex(lastPos.lessonIndex);
-      setVideoTime(lastPos.lectureSeconds);
-    }
-  }, [isLoaded]);
+      const inferredLang: "en" | "ar" =
+        lastPos.language ??
+        (tracks.ar.some((t) => t.id === lastPos.trackId) ? "ar" : "en");
+      const langTracks = tracks[inferredLang] ?? [];
+      const matchedTrack = langTracks.find((t) => t.id === lastPos.trackId) ?? langTracks[0];
 
-  // Load note when lesson changes
+      setLanguage(inferredLang);
+      if (matchedTrack) {
+        setTrackId(matchedTrack.id);
+        const safeIdx = Math.min(
+          Math.max(0, lastPos.lessonIndex),
+          Math.max(0, matchedTrack.lessons.length - 1)
+        );
+        setLessonIndex(safeIdx);
+        setActivePdf(matchedTrack.pdf ?? pdfs[inferredLang]);
+      } else {
+        setActivePdf(pdfs[inferredLang]);
+      }
+      if (lastPos.lectureSeconds > 0) {
+        setLiveSeconds(lastPos.lectureSeconds);
+      }
+      return;
+    }
+
+    const defaultTracks = tracks.en ?? [];
+    if (defaultTracks[0]) {
+      setTrackId(defaultTracks[0].id);
+      setActivePdf(defaultTracks[0].pdf ?? pdfs.en);
+    } else if (tracks.ar[0]) {
+      setLanguage("ar");
+      setTrackId(tracks.ar[0].id);
+      setActivePdf(tracks.ar[0].pdf ?? pdfs.ar);
+    }
+  }, [isLoaded, state.lastPosition, scienceId, bookId, tracks, pdfs]);
+
+  const currentTracks = tracks[language] ?? [];
+  const currentTrack = currentTracks.find((t) => t.id === trackId) ?? currentTracks[0];
+  const resolvedTrackId = currentTrack?.id ?? trackId;
+  const currentLesson = currentTrack?.lessons[lessonIndex];
+
+  // Load general note whenever lesson or teacher changes
   useEffect(() => {
-    if (!trackId || !isLoaded) return;
-    const availableTracks = tracks[language] || [];
-    const track = availableTracks.find(t => t.id === trackId);
-    if (!track) return;
-    
-    const lesson = track.lessons[lessonIndex];
-    if (lesson) {
-      const key: CompletionKey = {
-        scienceId,
-        bookId,
-        trackId,
-        lessonNumber: lesson.lesson,
-      };
-      setNoteText(getGeneralNote(key));
-      setTimestampedNotes(getTimestampedNotes(key));
-    }
-  }, [lessonIndex, trackId, language, isLoaded, scienceId, bookId, getGeneralNote, getTimestampedNotes]);
+    if (!isLoaded || !resolvedTrackId || !currentLesson) return;
+    const key: CompletionKey = {
+      scienceId,
+      bookId,
+      trackId: resolvedTrackId,
+      lessonNumber: currentLesson.lesson,
+    };
+    setNoteText(getGeneralNote(key));
+  }, [isLoaded, scienceId, bookId, resolvedTrackId, currentLesson, getGeneralNote]);
 
-  // Update last position
+  // Persist last position (throttled to lesson/track changes or >= 5s playback progress)
+  const lastSavedRef = useRef<{ trackId: string; lessonIndex: number; secs: number }>({
+    trackId: "",
+    lessonIndex: -1,
+    secs: -1,
+  });
+
   useEffect(() => {
-    if (!isLoaded || !trackId) return;
-    const availableTracks = tracks[language] || [];
-    const track = availableTracks.find(t => t.id === trackId);
-    if (!track) return;
-    
-    const lesson = track.lessons[lessonIndex];
-    if (lesson) {
-      setLastPosition({
-        scienceId,
-        bookId,
-        trackId,
-        lessonIndex,
-        lectureSeconds: videoTime,
-        timestamp: Date.now(),
-      });
+    if (!isLoaded || !resolvedTrackId || !currentLesson) return;
+    const prev = lastSavedRef.current;
+    if (
+      prev.trackId === resolvedTrackId &&
+      prev.lessonIndex === lessonIndex &&
+      Math.abs(liveSeconds - prev.secs) < 5
+    ) {
+      return;
     }
-  }, [lessonIndex, videoTime, trackId, language, isLoaded, scienceId, bookId, setLastPosition]);
+    lastSavedRef.current = { trackId: resolvedTrackId, lessonIndex, secs: liveSeconds };
+    setLastPosition({
+      scienceId,
+      bookId,
+      trackId: resolvedTrackId,
+      language,
+      lessonIndex,
+      lectureSeconds: liveSeconds,
+      timestamp: Date.now(),
+    });
+  }, [
+    isLoaded,
+    scienceId,
+    bookId,
+    resolvedTrackId,
+    language,
+    lessonIndex,
+    liveSeconds,
+    currentLesson,
+    setLastPosition,
+  ]);
 
-  // Loading state
+  const handlePendingSeekHandled = useCallback(() => {
+    setPendingSeek(null);
+  }, []);
+
   if (!isLoaded) {
-    return <div className="bg-slate-900 text-slate-100 flex items-center justify-center h-screen">Loading...</div>;
+    return (
+      <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] flex items-center justify-center font-display">
+        Loading...
+      </div>
+    );
   }
 
-  const currentTracks = tracks[language] || [];
-  const currentTrack = currentTracks.find((t) => t.id === trackId) || currentTracks[0];
-  
   if (!currentTrack) {
-    return <div className="bg-slate-900 text-slate-100 p-8">No track available</div>;
+    return (
+      <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] p-8 font-body">
+        No track available
+      </div>
+    );
   }
 
-  const currentLesson = currentTrack.lessons[lessonIndex];
-  const pdfUrl = pdfs[language];
   const layoutMode = state.layoutMode;
+  const basePlayerId = `yt-player-${scienceId}-${bookId}-${layoutMode}`;
+  const activePlayerId = currentLesson ? `${basePlayerId}-${currentLesson.videoId}` : basePlayerId;
 
-  const completionKey: CompletionKey = currentLesson
-    ? { scienceId, bookId, trackId, lessonNumber: currentLesson.lesson }
-    : { scienceId, bookId, trackId, lessonNumber: 0 };
+  const completionKey: CompletionKey = {
+    scienceId,
+    bookId,
+    trackId: resolvedTrackId,
+    lessonNumber: currentLesson?.lesson ?? 0,
+  };
 
-  const isComplete = isLessonComplete(completionKey);
+  const timestampedNotes: TimestampedNote[] = currentLesson
+    ? getTimestampedNotes(completionKey)
+    : [];
+  const isComplete = currentLesson ? isLessonComplete(completionKey) : false;
   const totalLessons = currentTrack.lessons.length;
-  const completedInTrack = currentTrack.lessons.filter((_, idx) => 
-    isLessonComplete({ scienceId, bookId, trackId, lessonNumber: (idx + 1) })
+  const completedInTrack = currentTrack.lessons.filter((lesson) =>
+    isLessonComplete({
+      scienceId,
+      bookId,
+      trackId: resolvedTrackId,
+      lessonNumber: lesson.lesson,
+    })
   ).length;
 
-  const handleNoteChange = (text: string) => {
-    setNoteText(text);
-    saveGeneralNote(completionKey, text);
+  const activePdfFilename = getPdfFilename(activePdf);
+  const pdfAnnotations = getPDFAnnotationsByFile(activePdfFilename);
+
+  const handleLanguageChange = (nextLang: "en" | "ar") => {
+    if (nextLang === language) return;
+    setLanguage(nextLang);
+    const nextTracks = tracks[nextLang] ?? [];
+    const firstTrack = nextTracks[0];
+    setTrackId(firstTrack?.id ?? "");
+    setLessonIndex(0);
+    setLiveSeconds(0);
+    setPendingSeek(null);
+    setTeacherPdfPrompt(null);
+    setActivePdf(firstTrack?.pdf ?? pdfs[nextLang]);
   };
 
-  const handleAddTimestampedNote = (captureTimestamp: boolean = true) => {
-    if (!noteText.trim()) return;
-    
-    let timestamp: number | undefined;
-    if (captureTimestamp && youtubeAPIReady && youtubePlayerRef.current) {
-      // Try to capture real video time from YouTube player
-      const playerElementId = videoPlayerRef.current?.id || `yt-player-${scienceId}-${bookId}`;
-      const capturedTime = getCurrentPlaybackTime(playerElementId);
-      if (capturedTime > 0) {
-        timestamp = capturedTime;
-      }
-    }
-    
-    addTimestampedNote(completionKey, noteText, timestamp);
-    setNoteText('');
-    setTimestampedNotes(getTimestampedNotes(completionKey));
-  };
+  const handleTrackChange = (nextTrackId: string) => {
+    if (nextTrackId === resolvedTrackId) return;
+    setTrackId(nextTrackId);
+    setLessonIndex(0);
+    setLiveSeconds(0);
+    setPendingSeek(null);
 
-  const handleDeleteTimestampedNote = (noteId: string) => {
-    deleteTimestampedNote(completionKey, noteId);
-    setTimestampedNotes(getTimestampedNotes(completionKey));
-  };
-
-  const handleClickTimestamp = (timestamp: number | undefined) => {
-    if (!timestamp || !youtubePlayerRef.current) return;
-    const playerElementId = videoPlayerRef.current?.id || `yt-player-${scienceId}-${bookId}`;
-    seekToTime(playerElementId, timestamp, true); // pause after seeking
-  };
-
-  const handleLanguageChange = (lang: 'en' | 'ar') => {
-    setLanguage(lang);
-    const newTracks = tracks[lang] || [];
-    if (newTracks.length > 0) {
-      setTrackId(newTracks[0].id);
-      setLessonIndex(0);
-      setNoteText('');
-    }
-  };
-
-  const handleLayoutToggle = () => {
-    setLayoutMode(layoutMode === '3col' ? 'lessons-below' : '3col');
-  };
-
-  const handlePrevLesson = () => {
-    if (lessonIndex > 0) {
-      setLessonIndex(lessonIndex - 1);
-      setVideoTime(0);
-    }
-  };
-
-  const handleNextLesson = () => {
-    if (lessonIndex < totalLessons - 1) {
-      setLessonIndex(lessonIndex + 1);
-      setVideoTime(0);
+    const nextTrack = currentTracks.find((t) => t.id === nextTrackId);
+    if (nextTrack?.pdf && nextTrack.pdf.previewUrl !== activePdf.previewUrl) {
+      setTeacherPdfPrompt({ trackLabel: nextTrack.label, pdf: nextTrack.pdf });
+    } else {
+      setTeacherPdfPrompt(null);
     }
   };
 
   const handleLessonClick = (idx: number) => {
     setLessonIndex(idx);
-    setVideoTime(0);
+    setLiveSeconds(0);
+    setPendingSeek(null);
   };
 
+  const handleSeekTimestamp = (seconds: number, shouldPause: boolean) => {
+    setPendingSeek({
+      seconds,
+      shouldPause,
+      nonce: Date.now() + Math.random(),
+    });
+  };
+
+  const handleJumpFromPDFAnnotation = (
+    targetLessonNumber: number | undefined,
+    seconds: number
+  ) => {
+    if (targetLessonNumber !== undefined) {
+      const targetIdx = currentTrack.lessons.findIndex((l) => l.lesson === targetLessonNumber);
+      if (targetIdx >= 0 && targetIdx !== lessonIndex) {
+        setLessonIndex(targetIdx);
+      }
+    }
+    handleSeekTimestamp(seconds, true);
+  };
+
+  const notesNode = (
+    <NotesPanel
+      playerId={activePlayerId}
+      playerStatus={playerStatus}
+      liveSeconds={liveSeconds}
+      noteText={noteText}
+      timestampedNotes={timestampedNotes}
+      onNoteChange={(text) => {
+        setNoteText(text);
+        if (currentLesson) saveGeneralNote(completionKey, text);
+      }}
+      onAddTimestampedNote={(text, seconds, formatted) => {
+        if (currentLesson) {
+          addTimestampedNote(completionKey, text, seconds, formatted);
+        }
+      }}
+      onUpdateTimestampedNote={(noteId, updates) => {
+        if (currentLesson) updateTimestampedNote(completionKey, noteId, updates);
+      }}
+      onDeleteTimestampedNote={(noteId) => {
+        if (currentLesson) deleteTimestampedNote(completionKey, noteId);
+      }}
+      onSeekTimestamp={handleSeekTimestamp}
+      compact={layoutMode === "lessons-below"}
+    />
+  );
+
+  const pdfNode = (
+    <PDFAnnotationPanel
+      language={language}
+      currentTrack={currentTrack}
+      activePdf={activePdf}
+      teacherPdfPrompt={teacherPdfPrompt}
+      onAcceptTeacherPdf={() => {
+        if (teacherPdfPrompt) {
+          setActivePdf(teacherPdfPrompt.pdf);
+          setTeacherPdfPrompt(null);
+        }
+      }}
+      onDismissTeacherPdf={() => setTeacherPdfPrompt(null)}
+      playerStatus={playerStatus}
+      liveSeconds={liveSeconds}
+      currentLessonNumber={currentLesson?.lesson ?? 1}
+      currentLessonTitle={currentLesson?.title ?? ""}
+      annotations={pdfAnnotations}
+      onAddAnnotation={addPDFAnnotationByFile}
+      onUpdateAnnotation={updatePDFAnnotationByFile}
+      onDeleteAnnotation={deletePDFAnnotationByFile}
+      onUndoAnnotation={undoLastPDFAnnotationByFile}
+      onClearAnnotations={clearPDFAnnotationsByFile}
+      onJumpToLectureTimestamp={handleJumpFromPDFAnnotation}
+      minFrameHeight={layoutMode === "3col" ? "66vh" : undefined}
+    />
+  );
+
+  const lessonsNode = (
+    <LessonsPanel
+      lessons={currentTrack.lessons}
+      activeLessonIndex={lessonIndex}
+      isLessonCompleted={(lessonNumber) =>
+        isLessonComplete({
+          scienceId,
+          bookId,
+          trackId: resolvedTrackId,
+          lessonNumber,
+        })
+      }
+      completedCount={completedInTrack}
+      isCurrentComplete={isComplete}
+      onSelectLesson={handleLessonClick}
+      onToggleCurrentComplete={() => {
+        if (currentLesson) toggleLessonComplete(completionKey);
+      }}
+    />
+  );
+
   return (
-    <div className="fixed inset-0 z-40 bg-slate-950 flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] flex flex-col overflow-hidden">
       {/* Header */}
-      <div className="border-b border-slate-700 bg-gradient-to-r from-slate-900 to-slate-800 px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="border-b border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-2 text-sm font-medium text-amber-400 hover:text-amber-300 transition-colors"
+            className="inline-flex items-center gap-2 text-sm font-body font-medium text-[#C28D39] hover:text-[#EFE5D2] transition-colors cursor-pointer"
           >
             <ArrowLeft size={18} /> Back
           </button>
-          <div className="hidden sm:block">
-            <h1 className="font-semibold text-slate-100">{bookTitle}</h1>
-            <p className="text-xs text-slate-400" lang="ar" dir="rtl">{arabicTitle}</p>
+          <div className="hidden sm:block min-w-0">
+            <h1 className="font-display font-semibold text-[#EFE5D2] truncate">{bookTitle}</h1>
+            <p className="font-arabic text-xs text-[#C28D39]" lang="ar" dir="rtl">
+              {arabicTitle}
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-4">
           {/* Language Toggle */}
-          <div className="flex gap-1 rounded-lg bg-slate-800 p-1 border border-slate-700">
-            {(['en', 'ar'] as const).map((lang) => (
+          <div className="flex gap-1 bg-[#14100E] p-1 border border-[#362822]">
+            {(["en", "ar"] as const).map((lang) => (
               <button
                 key={lang}
                 onClick={() => handleLanguageChange(lang)}
-                className={`px-3 py-1.5 rounded text-sm font-medium transition-all ${
+                className={`px-3 py-1.5 text-sm font-body font-medium transition-all cursor-pointer ${
                   language === lang
-                    ? 'bg-amber-600 text-slate-100 shadow-lg'
-                    : 'text-slate-400 hover:text-amber-300'
+                    ? "bg-[#710912] text-[#EFE5D2] border border-[#C28D39]/50"
+                    : "text-[#EFE5D2]/65 hover:text-[#C28D39]"
                 }`}
               >
-                {lang === 'en' ? 'EN' : 'العربية'}
+                {lang === "en" ? "EN" : "العربية"}
               </button>
             ))}
           </div>
 
           {/* Explanation Selector */}
-          {currentTracks.length > 1 && (
-            <select
-              value={trackId}
-              onChange={(e) => {
-                setTrackId(e.target.value);
-                setLessonIndex(0);
-                setNoteText('');
-              }}
-              className="px-3 py-1.5 rounded bg-slate-800 border border-slate-700 text-slate-100 text-sm font-medium hover:border-amber-600 transition-colors"
-            >
-              {currentTracks.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          )}
-
-          {/* Layout Toggle */}
-          <button
-            onClick={handleLayoutToggle}
-            className="px-3 py-1.5 rounded bg-slate-800 border border-slate-700 text-slate-400 hover:text-amber-300 text-sm font-medium transition-colors"
-            title={layoutMode === '3col' ? 'Lessons Below' : 'Lessons Right'}
+          <select
+            value={resolvedTrackId}
+            onChange={(e) => handleTrackChange(e.target.value)}
+            aria-label="Select teacher explanation"
+            className="px-3 py-1.5 bg-[#14100E] border border-[#362822] text-[#EFE5D2] text-sm font-body font-medium hover:border-[#C28D39] transition-colors focus:outline-none focus:border-[#C28D39] cursor-pointer"
           >
-            {layoutMode === '3col' ? '⌘' : '⟨⟩'}
+            {currentTracks.map((t) => (
+              <option key={t.id} value={t.id} className="bg-[#0D0D0D] text-[#EFE5D2]">
+                {t.label}
+              </option>
+            ))}
+          </select>
+
+          {/* Layout Toggle (original ⌘ / ⟨⟩ toggle) */}
+          <button
+            onClick={() => setLayoutMode(layoutMode === "3col" ? "lessons-below" : "3col")}
+            className="px-3 py-1.5 bg-[#14100E] border border-[#362822] text-[#C28D39] hover:border-[#C28D39] text-sm font-body font-medium transition-colors cursor-pointer"
+            title={layoutMode === "3col" ? "Lessons Below" : "Lessons Right"}
+          >
+            {layoutMode === "3col" ? "⌘" : "⟨⟩"}
           </button>
 
           {/* Dashboard */}
           <button
             onClick={onDashboard}
-            className="px-4 py-1.5 rounded bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 text-slate-900 text-sm font-semibold transition-all shadow-lg"
+            className="px-4 py-1.5 bg-[#710912] hover:bg-[#8a0d18] border border-[#C28D39]/45 text-[#EFE5D2] text-sm font-body font-semibold transition-all cursor-pointer"
           >
             Dashboard
           </button>
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-hidden bg-slate-900">
-        {layoutMode === '3col' ? (
-          /* 3-Column Layout */
+      {/* Main Content — Preserves Exact 3-Column & Lessons-Below Format */}
+      <div className="flex-1 overflow-hidden bg-[#0D0D0D]">
+        {layoutMode === "3col" ? (
+          /* 3-Column Layout: Video+Notes (1/3) | PDF (1/3) | Lessons (1/3) */
           <div className="h-full flex gap-4 p-4">
-            {/* Left: Lecture + Notes */}
-            <div className="flex flex-col gap-4 w-1/3">
-              {/* Video Player */}
-              <div className="flex-shrink-0">
-                <div className="bg-slate-950 rounded-lg overflow-hidden border border-slate-700 shadow-xl" style={{ aspectRatio: '16/9' }}>
-                  {currentLesson && (
-                    <iframe
-                      key={currentLesson.videoId}
-                      width="100%"
-                      height="100%"
-                      src={`https://www.youtube.com/embed/${currentLesson.videoId}?rel=0&modestbranding=1`}
-                      title={currentLesson.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      style={{ border: 'none' }}
-                      referrerPolicy="strict-origin-when-cross-origin"
-                    />
-                  )}
-                </div>
-                {currentLesson && (
-                  <div className="mt-2">
-                    <a
-                      href={`https://www.youtube.com/watch?v=${currentLesson.videoId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-xs text-amber-400 hover:text-amber-300 font-medium"
-                    >
-                      Open on YouTube <ExternalLink size={12} />
-                    </a>
-                  </div>
-                )}
-              </div>
-
-              {/* Personal Notes */}
-              <div className="flex-1 flex flex-col bg-slate-800 rounded-lg border border-slate-700 p-4 overflow-hidden">
-                <h3 className="text-sm font-semibold text-amber-400 mb-2">Personal Notes</h3>
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  {/* Timestamped Notes */}
-                  {timestampedNotes.length > 0 && (
-                    <div className="mb-3 pb-3 border-b border-slate-700 overflow-y-auto flex-1 min-h-0">
-                      <p className="text-xs text-slate-500 mb-2 font-medium">Timestamped Notes:</p>
-                      <div className="space-y-2">
-                        {timestampedNotes.map((note) => (
-                          <div key={note.id} className="bg-slate-900 rounded px-2 py-2 border border-slate-600 text-xs">
-                            <div className="flex items-start gap-2 justify-between mb-1">
-                              {note.timestamp !== undefined && (
-                                <span className="inline-flex items-center gap-1 text-amber-300 cursor-pointer hover:text-amber-200" onClick={() => handleClickTimestamp(note.timestamp)}>
-                                  <Clock size={12} />
-                                  {formatTimestamp(note.timestamp)}
-                                </span>
-                              )}
-                              <button
-                                onClick={() => handleDeleteTimestampedNote(note.id)}
-                                className="text-slate-500 hover:text-red-400 transition-colors"
-                                title="Delete note"
-                              >
-                                <Trash2 size={12} />
-                              </button>
-                            </div>
-                            <p className="text-slate-300 line-clamp-2">{note.text}</p>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* General Notes Textarea */}
-                  <textarea
-                    value={noteText}
-                    onChange={(e) => handleNoteChange(e.target.value)}
-                    placeholder="Add notes here (auto-saved)..."
-                    className="flex-1 bg-slate-900 text-slate-100 placeholder-slate-500 rounded px-3 py-2 border border-slate-600 resize-none text-sm focus:outline-none focus:ring-2 focus:ring-amber-600"
-                  />
-                  
-                  {/* Add Timestamped Note Button */}
-                  <button
-                    onClick={() => handleAddTimestampedNote(videoTime)}
-                    disabled={!noteText.trim()}
-                    className="mt-2 w-full py-2 px-3 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-slate-900 disabled:text-slate-500 text-xs font-semibold rounded transition-colors flex items-center justify-center gap-2"
-                    title="Pin current note with video timestamp"
-                  >
-                    <Clock size={14} />
-                    Pin Timestamp
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Middle: Book/PDF */}
-            <div className="flex flex-col gap-4 w-1/3">
-              <div className="flex-1 bg-slate-800 rounded-lg border border-slate-700 overflow-hidden shadow-xl" style={{ minHeight: '75vh' }}>
-                <iframe
-                  src={pdfUrl.previewUrl}
-                  className="w-full h-full"
-                  title="Book PDF"
-                  referrerPolicy="strict-origin-when-cross-origin"
+            <div className="flex flex-col gap-4 w-1/3 min-h-0">
+              {currentLesson && (
+                <YouTubeLecturePlayer
+                  playerId={basePlayerId}
+                  videoId={currentLesson.videoId}
+                  title={currentLesson.title}
+                  pendingSeek={pendingSeek}
+                  onPendingSeekHandled={handlePendingSeekHandled}
+                  onStatusChange={setPlayerStatus}
+                  onTimeUpdate={setLiveSeconds}
                 />
-              </div>
-              <div className="flex items-center justify-between bg-slate-800 rounded-lg border border-slate-700 p-3">
-                <span className="text-xs text-slate-400 font-medium">{language === 'en' ? 'PDF' : 'الملف'}</span>
-                <a
-                  href={pdfUrl.viewUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-xs text-amber-400 hover:text-amber-300 font-medium"
-                >
-                  Open in Drive <ExternalLink size={12} />
-                </a>
-              </div>
+              )}
+              {notesNode}
             </div>
 
-            {/* Right: Lessons List */}
-            <div className="flex flex-col gap-4 w-1/3">
-              <div className="bg-slate-800 rounded-lg border border-slate-700 p-4 flex flex-col gap-3 h-full overflow-hidden">
-                <div>
-                  <h3 className="text-sm font-semibold text-amber-400 mb-1">Lessons</h3>
-                  <p className="text-xs text-slate-400">{completedInTrack} / {totalLessons}</p>
-                </div>
+            <div className="flex flex-col gap-4 w-1/3 min-h-0">{pdfNode}</div>
 
-                <div className="flex-1 overflow-y-auto space-y-2 pr-2">
-                  {currentTrack.lessons.map((lesson, idx) => (
-                    <button
-                      key={lesson.lesson}
-                      onClick={() => handleLessonClick(idx)}
-                      className={`w-full text-left px-3 py-2 rounded text-sm transition-all border ${
-                        idx === lessonIndex
-                          ? 'bg-amber-600 border-amber-500 text-slate-900 font-medium'
-                          : isLessonComplete({ scienceId, bookId, trackId, lessonNumber: lesson.lesson })
-                          ? 'bg-slate-700 border-slate-600 text-green-400'
-                          : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="font-semibold">{isLessonComplete({ scienceId, bookId, trackId, lessonNumber: lesson.lesson }) ? '✓' : lesson.lesson}</span>
-                      <span className="ml-2 line-clamp-2 text-xs">{lesson.title}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <button
-                  onClick={() => toggleLessonComplete(completionKey)}
-                  className={`w-full py-2 px-3 rounded text-sm font-medium transition-all ${
-                    isComplete
-                      ? 'bg-green-900 text-green-200 hover:bg-green-800'
-                      : 'bg-amber-600 text-slate-900 hover:bg-amber-700'
-                  }`}
-                >
-                  {isComplete ? '✓ Completed' : 'Mark Complete'}
-                </button>
-              </div>
-            </div>
+            <div className="flex flex-col gap-4 w-1/3 min-h-0">{lessonsNode}</div>
           </div>
         ) : (
-          /* Lessons Below Layout */
+          /* Lessons Below Layout: Video+PDF top (50vh) | Lessons+Notes bottom */
           <div className="h-full flex flex-col gap-4 p-4 overflow-y-auto">
-            {/* Top: Video + PDF */}
-            <div className="flex gap-4 flex-shrink-0" style={{ height: '50vh' }}>
-              {/* Video */}
-              <div className="flex-1 flex flex-col">
-                <div className="flex-1 bg-slate-950 rounded-lg overflow-hidden border border-slate-700 shadow-xl">
-                  {currentLesson && (
-                    <iframe
-                      key={currentLesson.videoId}
-                      width="100%"
-                      height="100%"
-                      src={`https://www.youtube.com/embed/${currentLesson.videoId}?rel=0&modestbranding=1`}
-                      title={currentLesson.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      style={{ border: 'none' }}
-                      referrerPolicy="strict-origin-when-cross-origin"
-                    />
-                  )}
-                </div>
+            <div className="flex gap-4 flex-shrink-0" style={{ height: "50vh" }}>
+              <div className="flex-1 flex flex-col min-h-0">
                 {currentLesson && (
-                  <div className="mt-2">
-                    <a
-                      href={`https://www.youtube.com/watch?v=${currentLesson.videoId}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 text-xs text-amber-400 hover:text-amber-300 font-medium"
-                    >
-                      Open on YouTube <ExternalLink size={12} />
-                    </a>
-                  </div>
+                  <YouTubeLecturePlayer
+                    playerId={basePlayerId}
+                    videoId={currentLesson.videoId}
+                    title={currentLesson.title}
+                    pendingSeek={pendingSeek}
+                    onPendingSeekHandled={handlePendingSeekHandled}
+                    onStatusChange={setPlayerStatus}
+                    onTimeUpdate={setLiveSeconds}
+                  />
                 )}
               </div>
-
-              {/* PDF */}
-              <div className="flex-1 flex flex-col">
-                <div className="flex-1 bg-slate-800 rounded-lg border border-slate-700 overflow-hidden shadow-xl">
-                  <iframe
-                    src={pdfUrl.previewUrl}
-                    className="w-full h-full"
-                    title="Book PDF"
-                    referrerPolicy="strict-origin-when-cross-origin"
-                  />
-                </div>
-                <div className="mt-2 flex items-center justify-between bg-slate-800 rounded-lg border border-slate-700 p-3">
-                  <span className="text-xs text-slate-400 font-medium">{language === 'en' ? 'PDF' : 'الملف'}</span>
-                  <a
-                    href={pdfUrl.viewUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-xs text-amber-400 hover:text-amber-300 font-medium"
-                  >
-                    Open in Drive <ExternalLink size={12} />
-                  </a>
-                </div>
-              </div>
+              <div className="flex-1 flex flex-col min-h-0">{pdfNode}</div>
             </div>
 
-            {/* Bottom: Lessons + Notes */}
             <div className="flex gap-4 flex-1 overflow-hidden min-h-0">
-              {/* Lessons List */}
-              <div className="flex-1 bg-slate-800 rounded-lg border border-slate-700 p-4 flex flex-col overflow-hidden">
-                <h3 className="text-sm font-semibold text-amber-400 mb-2">Lessons</h3>
-                <div className="flex-1 overflow-y-auto space-y-2 pr-2 mb-3">
-                  {currentTrack.lessons.map((lesson, idx) => (
-                    <button
-                      key={lesson.lesson}
-                      onClick={() => handleLessonClick(idx)}
-                      className={`w-full text-left px-3 py-2 rounded text-sm transition-all border ${
-                        idx === lessonIndex
-                          ? 'bg-amber-600 border-amber-500 text-slate-900 font-medium'
-                          : isLessonComplete({ scienceId, bookId, trackId, lessonNumber: lesson.lesson })
-                          ? 'bg-slate-700 border-slate-600 text-green-400'
-                          : 'bg-slate-900 border-slate-700 text-slate-300 hover:bg-slate-800'
-                      }`}
-                    >
-                      <span className="font-semibold text-xs">{isLessonComplete({ scienceId, bookId, trackId, lessonNumber: lesson.lesson }) ? '✓' : lesson.lesson}</span>
-                    </button>
-                  ))}
-                </div>
-                <button
-                  onClick={() => toggleLessonComplete(completionKey)}
-                  className={`w-full py-2 px-3 rounded text-sm font-medium transition-all ${
-                    isComplete
-                      ? 'bg-green-900 text-green-200 hover:bg-green-800'
-                      : 'bg-amber-600 text-slate-900 hover:bg-amber-700'
-                  }`}
-                >
-                  {isComplete ? '✓' : 'Mark'}
-                </button>
-              </div>
-
-              {/* Notes */}
-              <div className="flex-1 bg-slate-800 rounded-lg border border-slate-700 p-4 flex flex-col overflow-hidden">
-                <h3 className="text-sm font-semibold text-amber-400 mb-2">Notes</h3>
-                <div className="flex-1 flex flex-col overflow-hidden">
-                  {/* Timestamped Notes */}
-                  {timestampedNotes.length > 0 && (
-                    <div className="mb-2 pb-2 border-b border-slate-700 overflow-y-auto flex-shrink-0 max-h-24">
-                      <p className="text-xs text-slate-500 mb-1 font-medium">Recent:</p>
-                      <div className="space-y-1">
-                        {timestampedNotes.slice(-3).map((note) => (
-                          <div key={note.id} className="bg-slate-900 rounded px-2 py-1 border border-slate-600 text-xs flex items-start gap-2 justify-between">
-                            <div className="flex-1 min-w-0">
-                              {note.timestamp !== undefined && (
-                                <span className="inline-flex items-center gap-1 text-amber-300 text-xs mb-1 cursor-pointer hover:text-amber-200" onClick={() => handleClickTimestamp(note.timestamp)}>
-                                  <Clock size={10} />
-                                  {formatTimestamp(note.timestamp)}
-                                </span>
-                              )}
-                              <p className="text-slate-300 line-clamp-1 text-xs">{note.text}</p>
-                            </div>
-                            <button
-                              onClick={() => handleDeleteTimestampedNote(note.id)}
-                              className="text-slate-500 hover:text-red-400 transition-colors flex-shrink-0"
-                              title="Delete"
-                            >
-                              <Trash2 size={10} />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                  
-                  {/* Textarea */}
-                  <textarea
-                    value={noteText}
-                    onChange={(e) => handleNoteChange(e.target.value)}
-                    placeholder="Add notes (auto-saved)..."
-                    className="flex-1 bg-slate-900 text-slate-100 placeholder-slate-500 rounded px-3 py-2 border border-slate-600 resize-none text-sm focus:outline-none focus:ring-2 focus:ring-amber-600"
-                  />
-                  
-                  {/* Button */}
-                  <button
-                    onClick={() => handleAddTimestampedNote(videoTime)}
-                    disabled={!noteText.trim()}
-                    className="mt-2 w-full py-1.5 px-2 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-700 disabled:cursor-not-allowed text-slate-900 disabled:text-slate-500 text-xs font-semibold rounded transition-colors"
-                  >
-                    <Clock size={12} className="inline mr-1" />
-                    Pin
-                  </button>
-                </div>
-              </div>
+              <div className="flex-1 flex flex-col min-h-0">{lessonsNode}</div>
+              <div className="flex-1 flex flex-col min-h-0">{notesNode}</div>
             </div>
           </div>
         )}
       </div>
 
       {/* Footer Navigation */}
-      <div className="border-t border-slate-700 bg-slate-900 px-6 py-4 flex items-center justify-between">
+      <div className="border-t border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between">
         <button
-          onClick={handlePrevLesson}
+          onClick={() => lessonIndex > 0 && handleLessonClick(lessonIndex - 1)}
           disabled={lessonIndex === 0}
-          className="px-4 py-2 rounded bg-slate-800 border border-slate-700 text-slate-300 font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:bg-slate-700 transition-colors"
+          className="px-4 py-2 bg-[#14100E] border border-[#362822] text-[#EFE5D2] font-body text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:border-[#C28D39] transition-colors cursor-pointer"
         >
           ← Previous
         </button>
-        <span className="text-sm text-slate-400 font-medium">
-          Lesson {lessonIndex + 1} of {totalLessons} | {completedInTrack} completed
+        <span className="text-sm font-body text-[#EFE5D2]/70 font-medium tabular-nums">
+          Lesson <span className="text-[#C28D39]">{lessonIndex + 1}</span> of {totalLessons} |{" "}
+          {completedInTrack} completed
         </span>
         <button
-          onClick={handleNextLesson}
-          disabled={lessonIndex === totalLessons - 1}
-          className="px-4 py-2 rounded bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-700 hover:to-amber-600 text-slate-900 font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          onClick={() => lessonIndex < totalLessons - 1 && handleLessonClick(lessonIndex + 1)}
+          disabled={lessonIndex >= totalLessons - 1}
+          className="px-4 py-2 bg-[#710912] hover:bg-[#8a0d18] border border-[#C28D39]/45 text-[#EFE5D2] font-body text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
         >
           Next →
         </button>
