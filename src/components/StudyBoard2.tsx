@@ -188,7 +188,7 @@ export function StudyBoard2({
   if (!currentTrack) {
     return (
       <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] p-8 font-body">
-        <p>No track available. Available languages: {Object.keys(tracks).join(", ")}. Available tracks for {language}: {tracks[language]?.map(t => t.id).join(", ") || "none"}.</p>
+        No track available
       </div>
     );
   }
@@ -222,22 +222,11 @@ export function StudyBoard2({
   const pdfAnnotations = getPDFAnnotationsByFile(activePdfFilename);
 
   const handleLanguageChange = (nextLang: "en" | "ar") => {
-    if (nextLang === language) {
-      console.log("Language already set to", nextLang);
-      return;
-    }
-    console.log("Switching from", language, "to", nextLang);
+    if (nextLang === language) return;
     const nextTracks = tracks[nextLang] ?? [];
-    console.log("Next tracks for", nextLang, ":", nextTracks.length);
-    if (nextTracks.length === 0) {
-      // If no tracks for this language, don't proceed (keep previous language)
-      console.warn(`No tracks found for language: ${nextLang}`);
-      return;
-    }
-    console.log("Setting language to", nextLang);
+    if (nextTracks.length === 0) return;
     setLanguage(nextLang);
     const firstTrack = nextTracks[0];
-    console.log("Setting track to", firstTrack?.id);
     setTrackId(firstTrack?.id ?? "");
     setLessonIndex(0);
     setLiveSeconds(0);

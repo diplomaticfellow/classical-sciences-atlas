@@ -133,6 +133,8 @@ export function PDFAnnotationPanel({
     if (typeof window === "undefined") return;
     let cancelled = false;
     let loadedDoc: PDFDocumentProxy | null = null;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let loadingTask: any = null;
 
     setIsLoadingPdf(true);
     setLoadError(null);
@@ -147,12 +149,14 @@ export function PDFAnnotationPanel({
         const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-        const loadingTask = pdfjsLib.getDocument({
+        loadingTask = pdfjsLib.getDocument({
           url: encodeURI(pdfUrl),
         });
         const doc = await loadingTask.promise;
         if (cancelled) {
-          await doc.destroy();
+          if (typeof doc.destroy === "function") {
+            doc.destroy().catch(() => {});
+          }
           return;
         }
         loadedDoc = doc;
@@ -176,7 +180,12 @@ export function PDFAnnotationPanel({
 
     return () => {
       cancelled = true;
-      if (loadedDoc) {
+      // Cancel the in-flight load task (works whether promise resolved or not)
+      if (loadingTask && typeof loadingTask.destroy === "function") {
+        loadingTask.destroy().catch(() => {});
+      }
+      // Also destroy the resolved doc if it exists
+      if (loadedDoc && typeof loadedDoc.destroy === "function") {
         loadedDoc.destroy().catch(() => {});
       }
     };
