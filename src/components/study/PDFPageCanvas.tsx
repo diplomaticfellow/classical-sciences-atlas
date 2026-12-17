@@ -150,6 +150,15 @@ export function PDFPageCanvas({
         canvas.width = Math.max(1, Math.floor(renderViewport.width));
         canvas.height = Math.max(1, Math.floor(renderViewport.height));
 
+        // Fill canvas with white before rendering so pages without an
+        // explicit background (common in Arabic PDFs) don't appear black
+        // against the dark scroll container.
+        const ctx = canvas.getContext("2d");
+        if (ctx) {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
         renderTask = page.render({
           canvas,
           viewport: renderViewport,
