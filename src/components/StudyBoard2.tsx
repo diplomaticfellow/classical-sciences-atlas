@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ArrowLeft, ExternalLink, Clock, Trash2 } from 'lucide-react';
 import { useStudyState, CompletionKey, TimestampedNote } from '@/hooks/useStudyState3';
+import { loadYouTubeAPI, getCurrentPlaybackTime, seekToTime, formatTimestamp } from '@/utils/youtubePlayer';
 
 interface Lesson {
   lesson: number;
@@ -53,12 +54,25 @@ export function StudyBoard2({
     setLastPosition 
   } = useStudyState();
   
+  const videoPlayerRef = useRef<HTMLDivElement>(null);
+  const youtubePlayerRef = useRef<unknown>(null);
+  
   const [language, setLanguage] = useState<'en' | 'ar'>('en');
   const [trackId, setTrackId] = useState<string>('');
   const [lessonIndex, setLessonIndex] = useState(0);
   const [videoTime, setVideoTime] = useState(0);
   const [noteText, setNoteText] = useState('');
   const [timestampedNotes, setTimestampedNotes] = useState<TimestampedNote[]>([]);
+  const [youtubeAPIReady, setYoutubeAPIReady] = useState(false);
+
+  // Load YouTube API on mount
+  useEffect(() => {
+    loadYouTubeAPI().then(() => {
+      setYoutubeAPIReady(true);
+    }).catch((err) => {
+      console.error('Failed to load YouTube API:', err);
+    });
+  }, []);
 
   // Initialize on mount
   useEffect(() => {
@@ -149,8 +163,19 @@ export function StudyBoard2({
     saveGeneralNote(completionKey, text);
   };
 
-  const handleAddTimestampedNote = (timestamp?: number) => {
+  const handleAddTimestampedNote = (captureTimestamp: boolean = true) => {
     if (!noteText.trim()) return;
+    
+    let timestamp: number | undefined;
+    if (captureTimestamp && youtubeAPIReady && youtubePlayerRef.current) {
+      // Try to capture real video time from YouTube player
+      const playerElementId = videoPlayerRef.current?.id || `yt-player-${scienceId}-${bookId}`;
+      const capturedTime = getCurrentPlaybackTime(playerElementId);
+      if (capturedTime > 0) {
+        timestamp = capturedTime;
+      }
+    }
+    
     addTimestampedNote(completionKey, noteText, timestamp);
     setNoteText('');
     setTimestampedNotes(getTimestampedNotes(completionKey));
@@ -159,6 +184,12 @@ export function StudyBoard2({
   const handleDeleteTimestampedNote = (noteId: string) => {
     deleteTimestampedNote(completionKey, noteId);
     setTimestampedNotes(getTimestampedNotes(completionKey));
+  };
+
+  const handleClickTimestamp = (timestamp: number | undefined) => {
+    if (!timestamp || !youtubePlayerRef.current) return;
+    const playerElementId = videoPlayerRef.current?.id || `yt-player-${scienceId}-${bookId}`;
+    seekToTime(playerElementId, timestamp, true); // pause after seeking
   };
 
   const handleLanguageChange = (lang: 'en' | 'ar') => {
@@ -318,9 +349,9 @@ export function StudyBoard2({
                           <div key={note.id} className="bg-slate-900 rounded px-2 py-2 border border-slate-600 text-xs">
                             <div className="flex items-start gap-2 justify-between mb-1">
                               {note.timestamp !== undefined && (
-                                <span className="inline-flex items-center gap-1 text-amber-300">
+                                <span className="inline-flex items-center gap-1 text-amber-300 cursor-pointer hover:text-amber-200" onClick={() => handleClickTimestamp(note.timestamp)}>
                                   <Clock size={12} />
-                                  {Math.floor(note.timestamp / 60)}:{(note.timestamp % 60).toString().padStart(2, '0')}
+                                  {formatTimestamp(note.timestamp)}
                                 </span>
                               )}
                               <button
@@ -530,9 +561,9 @@ export function StudyBoard2({
                           <div key={note.id} className="bg-slate-900 rounded px-2 py-1 border border-slate-600 text-xs flex items-start gap-2 justify-between">
                             <div className="flex-1 min-w-0">
                               {note.timestamp !== undefined && (
-                                <span className="inline-flex items-center gap-1 text-amber-300 text-xs mb-1">
+                                <span className="inline-flex items-center gap-1 text-amber-300 text-xs mb-1 cursor-pointer hover:text-amber-200" onClick={() => handleClickTimestamp(note.timestamp)}>
                                   <Clock size={10} />
-                                  {Math.floor(note.timestamp / 60)}:{(note.timestamp % 60).toString().padStart(2, '0')}
+                                  {formatTimestamp(note.timestamp)}
                                 </span>
                               )}
                               <p className="text-slate-300 line-clamp-1 text-xs">{note.text}</p>
