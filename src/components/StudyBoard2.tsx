@@ -56,7 +56,6 @@ export function StudyBoard2({
     deletePDFAnnotationByFile,
     undoLastPDFAnnotationByFile,
     clearPDFAnnotationsByFile,
-    setLayoutMode,
     setLastPosition,
   } = useStudyState();
 
@@ -193,8 +192,7 @@ export function StudyBoard2({
     );
   }
 
-  const layoutMode = state.layoutMode;
-  const basePlayerId = `yt-player-${scienceId}-${bookId}-${layoutMode}`;
+  const basePlayerId = `yt-player-${scienceId}-${bookId}`;
   const activePlayerId = currentLesson ? `${basePlayerId}-${currentLesson.videoId}` : basePlayerId;
 
   const completionKey: CompletionKey = {
@@ -300,7 +298,7 @@ export function StudyBoard2({
         if (currentLesson) deleteTimestampedNote(completionKey, noteId);
       }}
       onSeekTimestamp={handleSeekTimestamp}
-      compact={layoutMode === "lessons-below"}
+      compact={false}
     />
   );
 
@@ -328,7 +326,7 @@ export function StudyBoard2({
       onUndoAnnotation={undoLastPDFAnnotationByFile}
       onClearAnnotations={clearPDFAnnotationsByFile}
       onJumpToLectureTimestamp={handleJumpFromPDFAnnotation}
-      minFrameHeight={layoutMode === "3col" ? "66vh" : undefined}
+      minFrameHeight="66vh"
     />
   );
 
@@ -404,15 +402,6 @@ export function StudyBoard2({
             ))}
           </select>
 
-          {/* Layout Toggle (original ⌘ / ⟨⟩ toggle) */}
-          <button
-            onClick={() => setLayoutMode(layoutMode === "3col" ? "lessons-below" : "3col")}
-            className="px-3 py-1.5 bg-[#14100E] border border-[#362822] text-[#C28D39] hover:border-[#C28D39] text-sm font-body font-medium transition-colors cursor-pointer"
-            title={layoutMode === "3col" ? "Lessons Below" : "Lessons Right"}
-          >
-            {layoutMode === "3col" ? "⌘" : "⟨⟩"}
-          </button>
-
           {/* Dashboard */}
           <button
             onClick={onDashboard}
@@ -423,56 +412,28 @@ export function StudyBoard2({
         </div>
       </div>
 
-      {/* Main Content — Preserves Exact 3-Column & Lessons-Below Format */}
+      {/* Main Content — 3-Column: Video+Notes | PDF | Lessons */}
       <div className="flex-1 overflow-hidden bg-[#0D0D0D]">
-        {layoutMode === "3col" ? (
-          /* 3-Column Layout: Video+Notes (1/3) | PDF (1/3) | Lessons (1/3) */
-          <div className="h-full flex gap-4 p-4">
-            <div className="flex flex-col gap-4 w-1/3 min-h-0">
-              {currentLesson && (
-                <YouTubeLecturePlayer
-                  playerId={basePlayerId}
-                  videoId={currentLesson.videoId}
-                  title={currentLesson.title}
-                  pendingSeek={pendingSeek}
-                  onPendingSeekHandled={handlePendingSeekHandled}
-                  onStatusChange={setPlayerStatus}
-                  onTimeUpdate={setLiveSeconds}
-                />
-              )}
-              {notesNode}
-            </div>
-
-            <div className="flex flex-col gap-4 w-1/3 min-h-0">{pdfNode}</div>
-
-            <div className="flex flex-col gap-4 w-1/3 min-h-0">{lessonsNode}</div>
+        <div className="h-full flex gap-4 p-4">
+          <div className="flex flex-col gap-4 w-1/3 min-h-0">
+            {currentLesson && (
+              <YouTubeLecturePlayer
+                playerId={basePlayerId}
+                videoId={currentLesson.videoId}
+                title={currentLesson.title}
+                pendingSeek={pendingSeek}
+                onPendingSeekHandled={handlePendingSeekHandled}
+                onStatusChange={setPlayerStatus}
+                onTimeUpdate={setLiveSeconds}
+              />
+            )}
+            {notesNode}
           </div>
-        ) : (
-          /* Lessons Below Layout: Video+PDF top (50vh) | Lessons+Notes bottom */
-          <div className="h-full flex flex-col gap-4 p-4 overflow-y-auto">
-            <div className="flex gap-4 flex-shrink-0" style={{ height: "50vh" }}>
-              <div className="flex-1 flex flex-col min-h-0">
-                {currentLesson && (
-                  <YouTubeLecturePlayer
-                    playerId={basePlayerId}
-                    videoId={currentLesson.videoId}
-                    title={currentLesson.title}
-                    pendingSeek={pendingSeek}
-                    onPendingSeekHandled={handlePendingSeekHandled}
-                    onStatusChange={setPlayerStatus}
-                    onTimeUpdate={setLiveSeconds}
-                  />
-                )}
-              </div>
-              <div className="flex-1 flex flex-col min-h-0">{pdfNode}</div>
-            </div>
 
-            <div className="flex gap-4 flex-1 overflow-hidden min-h-0">
-              <div className="flex-1 flex flex-col min-h-0">{lessonsNode}</div>
-              <div className="flex-1 flex flex-col min-h-0">{notesNode}</div>
-            </div>
-          </div>
-        )}
+          <div className="flex flex-col gap-4 w-1/3 min-h-0">{pdfNode}</div>
+
+          <div className="flex flex-col gap-4 w-1/3 min-h-0">{lessonsNode}</div>
+        </div>
       </div>
 
       {/* Footer Navigation */}

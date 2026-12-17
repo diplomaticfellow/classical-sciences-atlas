@@ -150,18 +150,10 @@ export function PDFPageCanvas({
         canvas.width = Math.max(1, Math.floor(renderViewport.width));
         canvas.height = Math.max(1, Math.floor(renderViewport.height));
 
-        // Fill canvas with white before rendering so pages without an
-        // explicit background (common in Arabic PDFs) don't appear black
-        // against the dark scroll container.
-        const ctx = canvas.getContext("2d");
-        if (ctx) {
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-        }
-
         renderTask = page.render({
           canvas,
           viewport: renderViewport,
+          background: "white",
         });
 
         return renderTask.promise;
@@ -339,7 +331,13 @@ export function PDFPageCanvas({
       {/* 1. Rendered PDF.js Page Canvas */}
       <canvas
         ref={canvasRef}
-        style={{ width: `${cssWidth}px`, height: `${cssHeight}px`, display: "block" }}
+        style={{
+          width: `${cssWidth}px`,
+          height: `${cssHeight}px`,
+          display: "block",
+          backgroundColor: "#ffffff",
+        }}
+        data-darkreader-inline-bgcolor="#ffffff"
       />
 
       {/* 2. Page-Locked Overlaid Annotation Layer */}
