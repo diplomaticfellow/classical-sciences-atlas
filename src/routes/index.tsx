@@ -1,6 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
+import { AqidahView } from "@/components/AqidahView";
+import { StudyBoard2 } from "@/components/StudyBoard2";
+import { GlobalDashboard } from "@/components/GlobalDashboard";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -300,6 +303,8 @@ function Index() {
   const [activeId, setActiveId] = useState(spines[0]?.id ?? "aqidah");
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [scienceFilter, setScienceFilter] = useState<"all" | ScienceType>("all");
+  const [showAqidah, setShowAqidah] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
   // Per-spine: active stage index (0-3)
   const [activeStages, setActiveStages] = useState<Record<string, number>>(() => {
     try { return JSON.parse(localStorage.getItem("al-basirah-stages") ?? "{}"); } catch { return {}; }
@@ -366,7 +371,24 @@ function Index() {
   );
 
   return (
-    <main className="library-layout">
+    <>
+      {showAqidah && (
+        <AqidahView
+          onBack={() => setShowAqidah(false)}
+          onDashboard={() => {
+            setShowAqidah(false);
+            setShowDashboard(true);
+          }}
+        />
+      )}
+
+      {showDashboard && (
+        <GlobalDashboard
+          onClose={() => setShowDashboard(false)}
+        />
+      )}
+
+      <main className="library-layout">
       <a className="skip-link" href="#panel">Skip to content</a>
 
       {/* ── LEFT: landing panel ── */}
@@ -393,12 +415,28 @@ function Index() {
           <div className="preview-card" aria-live="polite" aria-label="Selected volume preview">
             <div className="preview-card__header">
               <span className="preview-card__number">{activeSpine.number} <i>/</i> 07</span>
+              <button
+                onClick={() => setShowDashboard(true)}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-slate-900 text-sm font-semibold transition-colors"
+              >
+                Dashboard
+              </button>
               <span className="status-dot" aria-hidden="true" />
             </div>
             <p className="preview-card__arabic" lang="ar" dir="rtl">{activeSpine.arabic}</p>
             <h2>{activeSpine.roman}</h2>
             <p className="preview-card__english">{activeSpine.english}</p>
-            <button className="preview-card__button" onClick={() => openSpine(activeSpine.id)}>
+            <button
+              className="preview-card__button"
+              onClick={() => {
+                if (activeSpine.id === "aqidah") {
+                  setShowAqidah(true);
+                } else {
+                  setActiveId(activeSpine.id);
+                  setOpenedId(activeSpine.id);
+                }
+              }}
+            >
               Open <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
             </button>
           </div>
@@ -457,7 +495,11 @@ function Index() {
                           setActiveId(spine.id); touchPreview.current = false; return;
                         }
                         touchPreview.current = false;
-                        openSpine(spine.id);
+                        if (spine.id === "aqidah") {
+                          setShowAqidah(true);
+                        } else {
+                          openSpine(spine.id);
+                        }
                       }}
                     >
                       <span className="book__spine" aria-hidden="true">
@@ -491,6 +533,7 @@ function Index() {
         </div>
       </section>
     </main>
+    </>
   );
 }
 
