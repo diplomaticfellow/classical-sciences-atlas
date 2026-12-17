@@ -223,13 +223,13 @@ export function StudyBoard2({
 
   const handleLanguageChange = (nextLang: "en" | "ar") => {
     if (nextLang === language) return;
-    setLanguage(nextLang);
     const nextTracks = tracks[nextLang] ?? [];
     if (nextTracks.length === 0) {
       // If no tracks for this language, don't proceed (keep previous language)
-      setLanguage(language);
+      console.warn(`No tracks found for language: ${nextLang}`);
       return;
     }
+    setLanguage(nextLang);
     const firstTrack = nextTracks[0];
     setTrackId(firstTrack?.id ?? "");
     setLessonIndex(0);
