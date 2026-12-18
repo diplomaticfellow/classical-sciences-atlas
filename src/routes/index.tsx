@@ -865,15 +865,10 @@ function Index() {
               <button
                 className="preview-card__button"
                 onClick={() => {
-                  if (activeSpine.id === "aqidah") {
-                    setActiveScienceId("aqidah");
-                    setActiveBookId(null);
-                    setResumeAqidahBoard(false);
-                    setShowAqidah(true);
-                  } else {
-                    setActiveId(activeSpine.id);
-                    setOpenedId(activeSpine.id);
-                  }
+                  setActiveScienceId(activeSpine.id);
+                  setActiveBookId(null);
+                  setResumeAqidahBoard(false);
+                  setShowAqidah(true);
                 }}
               >
                 Open <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
@@ -944,11 +939,10 @@ function Index() {
                             return;
                           }
                           touchPreview.current = false;
-                          if (spine.id === "aqidah") {
-                            setShowAqidah(true);
-                          } else {
-                            openSpine(spine.id);
-                          }
+                          setActiveScienceId(spine.id);
+                          setActiveBookId(null);
+                          setResumeAqidahBoard(false);
+                          setShowAqidah(true);
                         }}
                       >
                         <span className="book__spine" aria-hidden="true">
