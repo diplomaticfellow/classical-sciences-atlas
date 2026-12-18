@@ -364,6 +364,7 @@ export function StudyBoard2({
       onToggleCurrentComplete={() => {
         if (currentLesson) toggleLessonComplete(completionKey);
       }}
+      compact
     />
   );
 

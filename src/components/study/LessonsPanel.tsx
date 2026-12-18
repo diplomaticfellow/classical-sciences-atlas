@@ -10,6 +10,7 @@ interface LessonsPanelProps {
   isCurrentComplete: boolean;
   onSelectLesson: (index: number) => void;
   onToggleCurrentComplete: () => void;
+  compact?: boolean;
 }
 
 export function LessonsPanel({
@@ -20,12 +21,15 @@ export function LessonsPanel({
   isCurrentComplete,
   onSelectLesson,
   onToggleCurrentComplete,
+  compact = false,
 }: LessonsPanelProps) {
   const totalLessons = lessons.length;
   const pct = totalLessons > 0 ? Math.round((completedCount / totalLessons) * 100) : 0;
 
   return (
-    <div className="bg-[#14100E] border border-[#362822] p-3.5 flex flex-col gap-3 h-full overflow-hidden min-h-0">
+    <div className={`bg-[#14100E] border border-[#362822] flex flex-col overflow-hidden min-h-0 ${
+      compact ? "p-2.5 gap-2 flex-1" : "p-3.5 gap-3 h-full"
+    }`}>
       <div className="flex items-center justify-between border-b border-[#362822] pb-2">
         <div>
           <h3 className="font-display text-sm text-[#C28D39] tracking-wide">Lessons</h3>
@@ -50,7 +54,7 @@ export function LessonsPanel({
             <button
               key={lesson.lesson}
               onClick={() => onSelectLesson(idx)}
-              className={`w-full text-left px-3 py-2 text-xs transition-all border flex items-start gap-2.5 cursor-pointer ${
+              className={`w-full text-left ${compact ? "px-2 py-1.5 text-[11px]" : "px-3 py-2 text-xs"} transition-all border flex items-start gap-2.5 cursor-pointer ${
                 active
                   ? "bg-[#710912] border-[#C28D39] text-[#EFE5D2]"
                   : done
@@ -68,7 +72,7 @@ export function LessonsPanel({
                   <Circle size={14} className={active ? "text-[#EFE5D2]" : "text-[#362822]"} />
                 )}
               </span>
-              <span className="font-body leading-snug line-clamp-2">
+              <span className={`font-body leading-snug ${compact ? "line-clamp-1" : "line-clamp-2"}`}>
                 <span className="font-semibold mr-1.5 tabular-nums">{lesson.lesson}.</span>
                 {lesson.title}
               </span>
@@ -79,7 +83,7 @@ export function LessonsPanel({
 
       <button
         onClick={onToggleCurrentComplete}
-        className={`w-full py-2 px-3 text-xs font-body uppercase tracking-[0.12em] font-medium transition-colors border cursor-pointer flex-shrink-0 ${
+        className={`w-full ${compact ? "py-1.5 px-2 text-[10px]" : "py-2 px-3 text-xs"} font-body uppercase tracking-[0.12em] font-medium transition-colors border cursor-pointer flex-shrink-0 ${
           isCurrentComplete
             ? "bg-[#362822] border-[#C28D39] text-[#C28D39] hover:bg-[#362822]/80"
             : "bg-[#710912] border-[#C28D39]/45 text-[#EFE5D2] hover:bg-[#8a0d18]"
