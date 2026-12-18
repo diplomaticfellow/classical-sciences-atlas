@@ -147,7 +147,7 @@ export function PDFAnnotationPanel({
         const pdfjsAssetBase = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/`;
 
         loadingTask = pdfjsLib.getDocument({
-          url: encodeURI(pdfUrl),
+          url: pdfUrl,
           cMapUrl: `${pdfjsAssetBase}cmaps/`,
           cMapPacked: true,
           standardFontDataUrl: `${pdfjsAssetBase}standard_fonts/`,
@@ -547,7 +547,7 @@ export function PDFAnnotationPanel({
           <div className="h-full min-h-[240px] flex flex-col items-center justify-center text-center p-4 gap-2">
             <p className="font-body text-xs text-[#C28D39]">{loadError}</p>
             <a
-              href={encodeURI(pdfUrl)}
+              href={pdfUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1 text-xs text-[#EFE5D2] underline"
@@ -588,7 +588,7 @@ export function PDFAnnotationPanel({
           {language === "en" ? "PDF" : "الملف"} · {pdfFilename}
         </span>
         <a
-          href={encodeURI(activePdf.viewUrl)}
+          href={pdfUrl}
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1.5 text-xs text-[#C28D39] hover:text-[#EFE5D2] font-body font-medium transition-colors flex-shrink-0"
