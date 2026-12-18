@@ -28,11 +28,18 @@ export function AqidahView({
   const resumeResolvedRef = useRef(false);
 
   useEffect(() => {
-    if (!initialOpenStudyBoard || !isLoaded || resumeResolvedRef.current) return;
-    resumeResolvedRef.current = true;
-    const lastBook =
-      state.lastPosition?.scienceId === scienceId ? state.lastPosition.bookId : undefined;
-    setSelectedBookId(lastBook ?? initialBookId ?? books[0]?.id ?? null);
+    if (!isLoaded || resumeResolvedRef.current) return;
+    if (initialOpenStudyBoard) {
+      resumeResolvedRef.current = true;
+      const lastBook =
+        state.lastPosition?.scienceId === scienceId ? state.lastPosition.bookId : undefined;
+      setSelectedBookId(lastBook ?? initialBookId ?? books[0]?.id ?? null);
+      return;
+    }
+    if (initialBookId) {
+      resumeResolvedRef.current = true;
+      setSelectedBookId(initialBookId);
+    }
   }, [initialOpenStudyBoard, isLoaded, state.lastPosition, books, scienceId, initialBookId]);
 
   const activeStage = state.activeStage[scienceId] ?? 1;
