@@ -27,6 +27,7 @@ import {
 type DashboardSection = "dashboard" | "notes" | "subjects" | "archive" | "settings";
 
 interface GlobalDashboardProps {
+  initialSection?: DashboardSection;
   onClose: () => void;
   onOpenScience: (scienceId: string, resume?: boolean, bookId?: string) => void;
 }
@@ -63,9 +64,9 @@ function languageLabel(language: string): string {
   return language === "english" ? "English" : "العربية";
 }
 
-export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps) {
+export function GlobalDashboard({ initialSection = "dashboard", onClose, onOpenScience }: GlobalDashboardProps) {
   const { state, isLoaded, getOverallProgress } = useStudyState();
-  const [section, setSection] = useState<DashboardSection>("dashboard");
+  const [section, setSection] = useState<DashboardSection>(initialSection);
   useEffect(() => {
     const onShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
