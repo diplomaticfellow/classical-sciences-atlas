@@ -141,7 +141,8 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
 
   const sectionTitle: Record<DashboardSection, string> = {
     dashboard: "Your Study Dashboard",
-    notes: "My Notes & Annotations",
+    notes: "Lesson Notes & Annotations",
+    archive: "My Study Archive",
     subjects: "Subjects & Sciences",
     settings: "Study Settings",
   };
@@ -342,7 +343,9 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
             </div>
           )}
 
-          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}\n\n          {section === "notes" && (
+          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}\n\n          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}
+
+          {section === "notes" && (
             <div className="dashboard-content space-y-5">
               <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <article className="dashboard-stat-card"><span className="dashboard-stat-card__label"><FileText size={14} /> General notes</span><div className="dashboard-stat-card__value">{generalNotesCount}</div></article>
