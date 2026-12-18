@@ -343,7 +343,9 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
             </div>
           )}
 
-          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}\n\n          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}
+          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}
+
+
 
           {section === "notes" && (
             <div className="dashboard-content space-y-5">
