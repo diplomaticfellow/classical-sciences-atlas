@@ -43,9 +43,9 @@ export function StudyBoard2({
     ar: languages.arabic?.pdf,
   }), [languages]);
   const defaultLanguage: "en" | "ar" =
-    tracks.en.length > 0 && pdfs.en ? "en" : "ar";
+    tracks.en.length > 0 ? "en" : "ar";
   const enabledLanguages = (["en", "ar"] as const).filter(
-    (lang) => tracks[lang].length > 0 && Boolean(pdfs[lang]),
+    (lang) => tracks[lang].length > 0,
   );
 
   const {
@@ -201,13 +201,6 @@ export function StudyBoard2({
       </div>
     );
   }
-  if (!activePdf) {
-    return (
-      <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] p-8 font-body">
-        No PDF is configured for this language.
-      </div>
-    );
-  }
 
   const basePlayerId = `yt-player-${scienceId}-${bookId}`;
   const activePlayerId = currentLesson ? `${basePlayerId}-${currentLesson.videoId}` : basePlayerId;
@@ -231,13 +224,13 @@ export function StudyBoard2({
       lessonNumber: lesson.lesson,
     }),
   ).length;
-  const activePdfFilename = getPdfFilename(activePdf);
-  const pdfAnnotations = getPDFAnnotationsByFile(activePdfFilename);
+  const activePdfFilename = activePdf ? getPdfFilename(activePdf) : null;
+  const pdfAnnotations = activePdfFilename ? getPDFAnnotationsByFile(activePdfFilename) : [];
 
   const handleLanguageChange = (nextLang: "en" | "ar") => {
     if (nextLang === language) return;
     const nextTracks = tracks[nextLang] ?? [];
-    if (nextTracks.length === 0 || !pdfs[nextLang]) return;
+    if (nextTracks.length === 0) return;
     setLanguage(nextLang);
     const firstTrack = nextTracks[0];
     setTrackId(firstTrack?.id ?? "");
@@ -256,7 +249,7 @@ export function StudyBoard2({
     setPendingSeek(null);
 
     const nextTrack = currentTracks.find((t) => t.id === nextTrackId);
-    if (nextTrack?.pdf && nextTrack.pdf.previewUrl !== activePdf.previewUrl) {
+    if (nextTrack?.pdf && nextTrack.pdf.previewUrl !== activePdf?.previewUrl) {
       setTeacherPdfPrompt({ trackLabel: nextTrack.label, pdf: nextTrack.pdf });
     } else {
       setTeacherPdfPrompt(null);
@@ -318,7 +311,7 @@ export function StudyBoard2({
     />
   );
 
-  const pdfNode = (
+  const pdfNode = activePdf ? (
     <PDFAnnotationPanel
       language={language}
       currentTrack={currentTrack}
@@ -345,6 +338,10 @@ export function StudyBoard2({
       notesCollapsed={notesCollapsed}
       onToggleNotes={() => setNotesCollapsed(false)}
     />
+  ) : (
+    <div className="flex min-h-[320px] h-full items-center justify-center border border-dashed border-[#362822] bg-[#14100E] p-6 text-center">
+      <div><p className="font-display text-lg text-[#EFE5D2]">No PDF edition linked</p><p className="mt-2 text-xs text-[#EFE5D2]/55">Add a PDF URL to this language in the curriculum JSON to enable the annotated reader.</p></div>
+    </div>
   );
 
   const lessonsNode = (
