@@ -7,6 +7,7 @@ on:
     paths:
       - "public/**/*.pdf"
       - "scripts/fix-pdfs.sh"
+      - "scripts/check-pdf-assets.mjs"
       - ".pdf-normalization-manifest"
       - ".github/workflows/normalize-pdfs.yml"
   workflow_dispatch:
@@ -33,10 +34,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes ghostscript qpdf
 
-      - name: Normalize and validate PDFs
+      - name: Validate the normalization script
         run: |
-          chmod +x scripts/fix-pdfs.sh
-          scripts/fix-pdfs.sh --apply
+          bash -n scripts/fix-pdfs.sh
+          bash scripts/fix-pdfs.sh --dry-run
+
+      - name: Normalize and validate PDFs
+        run: bash scripts/fix-pdfs.sh --apply
+
+      - name: Verify curriculum PDF references
+        run: node scripts/check-pdf-assets.mjs
 
       - name: Open a pull request with validated PDFs
         uses: peter-evans/create-pull-request@v7

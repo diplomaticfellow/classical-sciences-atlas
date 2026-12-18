@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# Normalize PDFs under public/ without touching the source files unless --apply
+# Normalize PDFs under public/ without touching source files unless --apply
 # is explicitly supplied. CI runs --apply on an isolated branch and opens a PR.
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PUBLIC_DIR="${ROOT}/public"
@@ -40,12 +40,19 @@ done
   exit 1
 }
 
-touch "$MANIFEST"
-tmp_files=()
+# Dry runs must be genuinely read-only: do not create the manifest.
+if (( APPLY )); then
+  touch "$MANIFEST"
+fi
+
+work_dirs=()
 cleanup() {
-  for file in "${tmp_files[@]:-}"; do
-    [[ -n "$file" && -e "$file" ]] && rm -f -- "$file"
+  for dir in "${work_dirs[@]}"; do
+    if [[ -n "$dir" && -d "$dir" ]]; then
+      rm -rf -- "$dir"
+    fi
   done
+  return 0
 }
 trap cleanup EXIT
 
@@ -56,7 +63,10 @@ failed=0
 while IFS= read -r -d '' pdf; do
   rel="${pdf#"$ROOT"/}"
   current_hash="$(sha256sum -- "$pdf" | awk '{print $1}')"
-  known_hash="$(awk -F '\t' -v path="$rel" '$2 == path { value=$1 } END { print value }' "$MANIFEST")"
+  known_hash=""
+  if [[ -f "$MANIFEST" ]]; then
+    known_hash="$(awk -F '\t' -v path="$rel" '$2 == path { value=$1 } END { print value }' "$MANIFEST")"
+  fi
 
   if [[ -n "$known_hash" && "$known_hash" == "$current_hash" ]]; then
     echo "SKIP (unchanged): $rel"
@@ -77,33 +87,37 @@ while IFS= read -r -d '' pdf; do
     continue
   fi
 
-  gs_tmp="$(mktemp "${pdf}.gs.XXXXXX")"
-  qpdf_tmp="$(mktemp "${pdf}.qpdf.XXXXXX")"
-  tmp_files+=("$gs_tmp" "$qpdf_tmp")
+  # Use a private temporary directory beside the source PDF. Ghostscript and
+  # qpdf must create their output files themselves; pre-creating an empty
+  # output file with mktemp causes Ghostscript to fail opening its device.
+  work_dir="$(mktemp -d "${pdf}.work.XXXXXX")"
+  work_dirs+=("$work_dir")
+  gs_tmp="$work_dir/normalized.pdf"
+  qpdf_tmp="$work_dir/linearized.pdf"
 
-  # Ghostscript rewrites the document structure while retaining vector text
-  # and embedded fonts where possible. It does not repair broken ToUnicode maps.
+  # Ghostscript rewrites document structure while retaining vector text and
+  # embedded fonts where possible. It cannot repair defective ToUnicode maps.
   if ! gs -q -dSAFER -dBATCH -dNOPAUSE \
       -sDEVICE=pdfwrite -dCompatibilityLevel=1.7 \
       -dPDFSETTINGS=/prepress -dEmbedAllFonts=true -dSubsetFonts=true \
       -dCompressFonts=true -sOutputFile="$gs_tmp" "$pdf"; then
     echo "FAIL (Ghostscript): $rel" >&2
     ((failed+=1))
-    rm -f -- "$gs_tmp" "$qpdf_tmp"
+    rm -rf -- "$work_dir"
     continue
   fi
 
   if [[ ! -s "$gs_tmp" ]] || [[ "$(head -c 5 "$gs_tmp")" != "%PDF-" ]]; then
     echo "FAIL (Ghostscript produced an invalid PDF header): $rel" >&2
     ((failed+=1))
-    rm -f -- "$gs_tmp" "$qpdf_tmp"
+    rm -rf -- "$work_dir"
     continue
   fi
 
   if ! qpdf --linearize "$gs_tmp" "$qpdf_tmp"; then
     echo "FAIL (qpdf linearization): $rel" >&2
     ((failed+=1))
-    rm -f -- "$gs_tmp" "$qpdf_tmp"
+    rm -rf -- "$work_dir"
     continue
   fi
 
@@ -112,15 +126,14 @@ while IFS= read -r -d '' pdf; do
      ! qpdf --show-linearization "$qpdf_tmp" >/dev/null 2>&1; then
     echo "FAIL (output validation): $rel" >&2
     ((failed+=1))
-    rm -f -- "$gs_tmp" "$qpdf_tmp"
+    rm -rf -- "$work_dir"
     continue
   fi
 
   chmod --reference="$pdf" "$qpdf_tmp"
-  # Atomic replacement: the source is not replaced until the temporary PDF
-  # has passed signature, structural, and linearization checks.
+  # Atomic replacement: do not replace the source until all checks pass.
   mv -f -- "$qpdf_tmp" "$pdf"
-  rm -f -- "$gs_tmp"
+  rm -rf -- "$work_dir"
 
   new_hash="$(sha256sum -- "$pdf" | awk '{print $1}')"
   manifest_tmp="$(mktemp "${MANIFEST}.XXXXXX")"
