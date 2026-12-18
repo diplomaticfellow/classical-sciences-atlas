@@ -148,9 +148,15 @@ export function PDFAnnotationPanel({
       try {
         const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        const pdfjsAssetBase = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/`;
 
         loadingTask = pdfjsLib.getDocument({
           url: encodeURI(pdfUrl),
+          cMapUrl: `${pdfjsAssetBase}cmaps/`,
+          cMapPacked: true,
+          standardFontDataUrl: `${pdfjsAssetBase}standard_fonts/`,
+          useWorkerFetch: true,
+          useSystemFonts: true,
         });
         const doc = await loadingTask.promise;
         if (cancelled) {

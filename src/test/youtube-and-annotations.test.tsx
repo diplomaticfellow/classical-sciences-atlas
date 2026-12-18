@@ -265,7 +265,7 @@ describe("StudyBoard2 pdfjs-dist canvas + YouTube integration", () => {
     };
 
     const book = getAqidahScience()!.books[0]!;
-    const enFilename = getPdfFilename(book.pdfs.en);
+    const enFilename = getPdfFilename(book.languages.english!.pdf);
 
     render(
       <StudyBoard2
@@ -273,8 +273,7 @@ describe("StudyBoard2 pdfjs-dist canvas + YouTube integration", () => {
         bookId={book.id}
         bookTitle={book.title}
         arabicTitle={book.arabicTitle}
-        pdfs={book.pdfs}
-        tracks={book.tracks}
+        languages={book.languages}
         onBack={() => {}}
         onDashboard={() => {}}
       />

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { ArrowLeft } from "lucide-react";
-import { getPdfFilename, type PDFSource, type Track } from "@/data/curriculum";
+import { getPdfFilename, type BookLanguageData, type PDFSource, type StudyLanguage } from "@/data/curriculum";
 import {
   useStudyState,
   type CompletionKey,
@@ -20,11 +20,7 @@ interface StudyBoardProps {
   bookId: string;
   bookTitle: string;
   arabicTitle: string;
-  pdfs: {
-    en: PDFSource;
-    ar: PDFSource;
-  };
-  tracks: { en: Track[]; ar: Track[] };
+  languages: Partial<Record<StudyLanguage, BookLanguageData>>;
   onBack: () => void;
   onDashboard: () => void;
 }
@@ -34,11 +30,24 @@ export function StudyBoard2({
   bookId,
   bookTitle,
   arabicTitle,
-  pdfs,
-  tracks,
+  languages,
   onBack,
   onDashboard,
 }: StudyBoardProps) {
+  const tracks = useMemo(() => ({
+    en: languages.english?.tracks ?? [],
+    ar: languages.arabic?.tracks ?? [],
+  }), [languages]);
+  const pdfs = useMemo(() => ({
+    en: languages.english?.pdf,
+    ar: languages.arabic?.pdf,
+  }), [languages]);
+  const defaultLanguage: "en" | "ar" =
+    tracks.en.length > 0 && pdfs.en ? "en" : "ar";
+  const enabledLanguages = (["en", "ar"] as const).filter(
+    (lang) => tracks[lang].length > 0 && Boolean(pdfs[lang]),
+  );
+
   const {
     state,
     isLoaded,
@@ -59,14 +68,14 @@ export function StudyBoard2({
     setLastPosition,
   } = useStudyState();
 
-  const [language, setLanguage] = useState<"en" | "ar">("en");
+  const [language, setLanguage] = useState<"en" | "ar">(defaultLanguage);
   const [trackId, setTrackId] = useState<string>("");
   const [lessonIndex, setLessonIndex] = useState(0);
   const [liveSeconds, setLiveSeconds] = useState(0);
   const [noteText, setNoteText] = useState("");
   const [playerStatus, setPlayerStatus] = useState<YouTubePlayerStatus>("loading");
   const [pendingSeek, setPendingSeek] = useState<PendingSeekRequest | null>(null);
-  const [activePdf, setActivePdf] = useState<PDFSource>(pdfs.en);
+  const [activePdf, setActivePdf] = useState<PDFSource | null>(() => pdfs.en ?? pdfs.ar ?? null);
   const [teacherPdfPrompt, setTeacherPdfPrompt] = useState<{
     trackLabel: string;
     pdf: PDFSource;
@@ -81,9 +90,13 @@ export function StudyBoard2({
 
     const lastPos = state.lastPosition;
     if (lastPos && lastPos.scienceId === scienceId && lastPos.bookId === bookId) {
-      const inferredLang: "en" | "ar" =
+      const storedLanguage: "en" | "ar" =
         lastPos.language ??
         (tracks.ar.some((t) => t.id === lastPos.trackId) ? "ar" : "en");
+      const inferredLang: "en" | "ar" =
+        tracks[storedLanguage].length > 0 && pdfs[storedLanguage]
+          ? storedLanguage
+          : defaultLanguage;
       const langTracks = tracks[inferredLang] ?? [];
       const matchedTrack = langTracks.find((t) => t.id === lastPos.trackId) ?? langTracks[0];
 
@@ -95,9 +108,9 @@ export function StudyBoard2({
           Math.max(0, matchedTrack.lessons.length - 1)
         );
         setLessonIndex(safeIdx);
-        setActivePdf(matchedTrack.pdf ?? pdfs[inferredLang]);
+        setActivePdf(matchedTrack.pdf ?? pdfs[inferredLang] ?? null);
       } else {
-        setActivePdf(pdfs[inferredLang]);
+        setActivePdf(pdfs[inferredLang] ?? null);
       }
       if (lastPos.lectureSeconds > 0) {
         setLiveSeconds(lastPos.lectureSeconds);
@@ -105,16 +118,12 @@ export function StudyBoard2({
       return;
     }
 
-    const defaultTracks = tracks.en ?? [];
-    if (defaultTracks[0]) {
-      setTrackId(defaultTracks[0].id);
-      setActivePdf(defaultTracks[0].pdf ?? pdfs.en);
-    } else if (tracks.ar[0]) {
-      setLanguage("ar");
-      setTrackId(tracks.ar[0].id);
-      setActivePdf(tracks.ar[0].pdf ?? pdfs.ar);
+    const initialTracks = tracks[defaultLanguage] ?? [];
+    if (initialTracks[0]) {
+      setTrackId(initialTracks[0].id);
+      setActivePdf(initialTracks[0].pdf ?? pdfs[defaultLanguage] ?? null);
     }
-  }, [isLoaded, state.lastPosition, scienceId, bookId, tracks, pdfs]);
+  }, [isLoaded, state.lastPosition, scienceId, bookId, tracks, pdfs, defaultLanguage]);
 
   const currentTracks = tracks[language] ?? [];
   const currentTrack = currentTracks.find((t) => t.id === trackId) ?? currentTracks[0];
@@ -187,7 +196,14 @@ export function StudyBoard2({
   if (!currentTrack) {
     return (
       <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] p-8 font-body">
-        No track available
+        No lecture tracks are configured for this book yet.
+      </div>
+    );
+  }
+  if (!activePdf) {
+    return (
+      <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] p-8 font-body">
+        No PDF is configured for this language.
       </div>
     );
   }
@@ -216,13 +232,13 @@ export function StudyBoard2({
     })
   ).length;
 
-  const activePdfFilename = activePdf ? getPdfFilename(activePdf) : 'document.pdf';
+  const activePdfFilename = getPdfFilename(activePdf);
   const pdfAnnotations = getPDFAnnotationsByFile(activePdfFilename);
 
   const handleLanguageChange = (nextLang: "en" | "ar") => {
     if (nextLang === language) return;
     const nextTracks = tracks[nextLang] ?? [];
-    if (nextTracks.length === 0) return;
+    if (nextTracks.length === 0 || !pdfs[nextLang]) return;
     setLanguage(nextLang);
     const firstTrack = nextTracks[0];
     setTrackId(firstTrack?.id ?? "");
@@ -230,7 +246,7 @@ export function StudyBoard2({
     setLiveSeconds(0);
     setPendingSeek(null);
     setTeacherPdfPrompt(null);
-    setActivePdf(firstTrack?.pdf ?? pdfs[nextLang]);
+    setActivePdf(firstTrack?.pdf ?? pdfs[nextLang] ?? null);
   };
 
   const handleTrackChange = (nextTrackId: string) => {
@@ -348,6 +364,7 @@ export function StudyBoard2({
       onToggleCurrentComplete={() => {
         if (currentLesson) toggleLessonComplete(completionKey);
       }}
+      compact
     />
   );
 
@@ -371,22 +388,23 @@ export function StudyBoard2({
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Language Toggle */}
-          <div className="flex gap-1 bg-[#14100E] p-1 border border-[#362822]">
-            {(["en", "ar"] as const).map((lang) => (
-              <button
-                key={lang}
-                onClick={() => handleLanguageChange(lang)}
-                className={`px-3 py-1.5 text-sm font-body font-medium transition-all cursor-pointer ${
-                  language === lang
-                    ? "bg-[#710912] text-[#EFE5D2] border border-[#C28D39]/50"
-                    : "text-[#EFE5D2]/65 hover:text-[#C28D39]"
-                }`}
-              >
-                {lang === "en" ? "EN" : "العربية"}
-              </button>
-            ))}
-          </div>
+          {enabledLanguages.length > 1 && (
+            <div className="flex gap-1 bg-[#14100E] p-1 border border-[#362822]">
+              {enabledLanguages.map((lang) => (
+                <button
+                  key={lang}
+                  onClick={() => handleLanguageChange(lang)}
+                  className={`px-3 py-1.5 text-sm font-body font-medium transition-all cursor-pointer ${
+                    language === lang
+                      ? "bg-[#710912] text-[#EFE5D2] border border-[#C28D39]/50"
+                      : "text-[#EFE5D2]/65 hover:text-[#C28D39]"
+                  }`}
+                >
+                  {lang === "en" ? "EN" : "العربية"}
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Explanation Selector */}
           <select
@@ -412,7 +430,7 @@ export function StudyBoard2({
         </div>
       </div>
 
-      {/* Main Content — 3-Column: Video+Notes | PDF | Lessons */}
+      {/* Main Content — 3-Column: Video+Lessons | PDF | Personal Notes */}
       <div className="flex-1 overflow-hidden bg-[#0D0D0D]">
         <div className="h-full flex gap-4 p-4">
           <div className="flex flex-col gap-4 w-1/3 min-h-0">
@@ -427,12 +445,12 @@ export function StudyBoard2({
                 onTimeUpdate={setLiveSeconds}
               />
             )}
-            {notesNode}
+            {lessonsNode}
           </div>
 
           <div className="flex flex-col gap-4 w-1/3 min-h-0">{pdfNode}</div>
 
-          <div className="flex flex-col gap-4 w-1/3 min-h-0">{lessonsNode}</div>
+          <div className="flex flex-col gap-4 w-1/3 min-h-0">{notesNode}</div>
         </div>
       </div>
 
