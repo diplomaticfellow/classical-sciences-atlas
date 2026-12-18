@@ -223,6 +223,14 @@ export function StudyBoard2({
     ? getTimestampedNotes(completionKey)
     : [];
   const isComplete = currentLesson ? isLessonComplete(completionKey) : false;
+  const completedInTrack = currentTrack.lessons.filter((lesson) =>
+    isLessonComplete({
+      scienceId,
+      bookId,
+      trackId: resolvedTrackId,
+      lessonNumber: lesson.lesson,
+    }),
+  ).length;
   const activePdfFilename = getPdfFilename(activePdf);
   const pdfAnnotations = getPDFAnnotationsByFile(activePdfFilename);
 
