@@ -101,8 +101,8 @@ function Index() {
   const [activeId, setActiveId] = useState(spines[0]?.id ?? "aqidah");
   const [openedId, setOpenedId] = useState<string | null>(null);
   const [scienceFilter, setScienceFilter] = useState<"all" | ScienceType>("all");
-  const [showAqidah, setShowAqidah] = useState(false);
-  const [resumeAqidahBoard, setResumeAqidahBoard] = useState(false);
+  const [showScienceView, setShowScienceView] = useState(false);
+  const [resumeStudyBoard, setResumeStudyBoard] = useState(false);
   const [activeScienceId, setActiveScienceId] = useState("aqidah");
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [showDashboard, setShowDashboard] = useState(false);
@@ -186,19 +186,19 @@ function Index() {
 
   return (
     <>
-      {showAqidah && (
+      {showScienceView && (
         <ScienceView
           scienceId={activeScienceId}
           initialBookId={activeBookId ?? undefined}
-          initialOpenStudyBoard={resumeAqidahBoard}
+          initialOpenStudyBoard={resumeStudyBoard}
           onBack={() => {
-            setShowAqidah(false);
-            setResumeAqidahBoard(false);
+            setShowScienceView(false);
+            setResumeStudyBoard(false);
             setActiveBookId(null);
           }}
           onDashboard={() => {
-            setShowAqidah(false);
-            setResumeAqidahBoard(false);
+            setShowScienceView(false);
+            setResumeStudyBoard(false);
             setActiveBookId(null);
             setShowDashboard(true);
           }}
@@ -212,8 +212,8 @@ function Index() {
             setShowDashboard(false);
             setActiveScienceId(scienceId);
             setActiveBookId(bookId ?? null);
-            setResumeAqidahBoard(resume);
-            setShowAqidah(true);
+            setResumeStudyBoard(resume);
+            setShowScienceView(true);
           }}
         />
       )}
@@ -287,8 +287,8 @@ function Index() {
                 onClick={() => {
                   setActiveScienceId(activeSpine.id);
                   setActiveBookId(null);
-                  setResumeAqidahBoard(false);
-                  setShowAqidah(true);
+                  setResumeStudyBoard(false);
+                  setShowScienceView(true);
                 }}
               >
                 Open <ArrowRight size={13} strokeWidth={1.5} aria-hidden="true" />
@@ -361,8 +361,8 @@ function Index() {
                           touchPreview.current = false;
                           setActiveScienceId(spine.id);
                           setActiveBookId(null);
-                          setResumeAqidahBoard(false);
-                          setShowAqidah(true);
+                          setResumeStudyBoard(false);
+                          setShowScienceView(true);
                         }}
                       >
                         <span className="book__spine" aria-hidden="true">
