@@ -50,6 +50,7 @@ export function StudyArchive({
   const [pdfTextMatches, setPdfTextMatches] = useState<{ id: string; scienceId: string; bookId: string; title: string; page: number; snippet: string }[]>([]);
   const [pdfSearchStatus, setPdfSearchStatus] = useState("");
   const [editing, setEditing] = useState(false);
+  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteBody, setNoteBody] = useState("");
   const [noteScience, setNoteScience] = useState("aqidah");
@@ -173,19 +174,39 @@ export function StudyArchive({
   const saveNote = () => {
     if (!noteTitle.trim() && !noteBody.trim()) return;
     const now = Date.now();
-    const next: PersonalNote = [{
-      id: `note_${now}_${Math.random().toString(36).slice(2, 8)}`,
-      title: noteTitle.trim() || "Untitled note",
-      body: noteBody.trim(),
-      scienceId: noteScience,
-      bookId: noteBook,
-      tags: "",
-      updatedAt: now,
-    }, ...notes];
+    const next: PersonalNote[] = editingNoteId
+      ? notes.map((note) => note.id === editingNoteId ? {
+          ...note,
+          title: noteTitle.trim() || "Untitled note",
+          body: noteBody.trim(),
+          scienceId: noteScience,
+          bookId: noteBook,
+          updatedAt: now,
+        } : note)
+      : [{
+          id: `note_${now}_${Math.random().toString(36).slice(2, 8)}`,
+          title: noteTitle.trim() || "Untitled note",
+          body: noteBody.trim(),
+          scienceId: noteScience,
+          bookId: noteBook,
+          tags: "",
+          updatedAt: now,
+        }, ...notes];
     persistNotes(next);
     setNoteTitle("");
     setNoteBody("");
+    setEditingNoteId(null);
     setEditing(false);
+  };
+
+  const startEditingNote = (note: PersonalNote) => {
+    setEditingNoteId(note.id);
+    setNoteTitle(note.title);
+    setNoteBody(note.body);
+    setNoteScience(note.scienceId);
+    setNoteBook(note.bookId);
+    setEditing(true);
+    setMode("notes");
   };
 
   const noteBooks = sciences.find((science) => science.id === noteScience)?.books ?? [];
@@ -258,7 +279,7 @@ export function StudyArchive({
             <option value="all">All languages</option><option value="arabic">Arabic</option><option value="english">English</option>
           </select>
         </>}
-        {mode === "notes" && <button onClick={() => setEditing((value) => !value)} className="dashboard-open-button !mt-0"><Plus size={14}/> New note</button>}
+        {mode === "notes" && <button onClick={() => { setEditingNoteId(null); setNoteTitle(""); setNoteBody(""); setEditing((value) => !value); }} className="dashboard-open-button !mt-0"><Plus size={14}/> New note</button>}
       </div>
 
       {query.trim() && (
@@ -295,12 +316,12 @@ export function StudyArchive({
             <div className="flex flex-wrap gap-2">
               <select value={noteScience} onChange={(event) => { setNoteScience(event.target.value); setNoteBook(""); }} className="dashboard-filter bg-[#0D0D0D]">{sciences.map((science) => <option key={science.id} value={science.id}>{science.title}</option>)}</select>
               <select value={noteBook} onChange={(event) => setNoteBook(event.target.value)} className="dashboard-filter bg-[#0D0D0D]"><option value="">No linked book</option>{noteBooks.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select>
-              <button onClick={saveNote} className="dashboard-open-button !mt-0">Save note</button>
-              <button onClick={() => setEditing(false)} className="dashboard-filter">Cancel</button>
+              <button onClick={saveNote} className="dashboard-open-button !mt-0">{editingNoteId ? "Save changes" : "Save note"}</button>
+              <button onClick={() => { setEditing(false); setEditingNoteId(null); }} className="dashboard-filter">Cancel</button>
             </div>
           </article>}
           {filteredNotes.map((note) => <article key={note.id} className="dashboard-note-card">
-            <div className="flex items-start justify-between gap-3"><div><p className="dashboard-overline">{sciences.find((science) => science.id === note.scienceId)?.title ?? note.scienceId}{note.bookId ? " · " + (books.find((entry) => entry.book.id === note.bookId)?.book.title ?? note.bookId) : ""}</p><h3 className="font-display text-lg text-[#EFE5D2] mt-1">{note.title}</h3></div><button onClick={() => persistNotes(notes.filter((item) => item.id !== note.id))} className="text-[#EFE5D2]/45 hover:text-[#C28D39]" aria-label="Delete note"><Trash2 size={14}/></button></div>
+            <div className="flex items-start justify-between gap-3"><div><p className="dashboard-overline">{sciences.find((science) => science.id === note.scienceId)?.title ?? note.scienceId}{note.bookId ? " · " + (books.find((entry) => entry.book.id === note.bookId)?.book.title ?? note.bookId) : ""}</p><h3 className="font-display text-lg text-[#EFE5D2] mt-1">{note.title}</h3></div><div className="flex items-center gap-2"><button onClick={() => startEditingNote(note)} className="text-xs text-[#C28D39] hover:text-[#EFE5D2]">Edit</button><button onClick={() => persistNotes(notes.filter((item) => item.id !== note.id))} className="text-[#EFE5D2]/45 hover:text-[#C28D39]" aria-label="Delete note"><Trash2 size={14}/></button></div></div>
             <p className="font-body text-sm text-[#EFE5D2]/80 whitespace-pre-wrap mt-2">{note.body}</p>
             <span className="dashboard-note-meta">{new Date(note.updatedAt).toLocaleString()}</span>
           </article>)}
