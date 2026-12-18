@@ -530,7 +530,7 @@ export function PDFPageCanvas({
                 border: `1.5px solid ${selected ? "#710912" : item.color}`,
                 background: "rgba(239,229,210,0.96)",
                 color: "#19130F",
-                fontSize: `${item.fontSize ?? 11}px`,
+                fontSize: `${(item.fontSize ?? 11) * zoom}px`,
               }}
               className={`absolute z-10 flex flex-col overflow-hidden shadow-sm pointer-events-auto ${activeTool === "select" ? "cursor-move" : ""} ${
                 selected ? "ring-1 ring-[#C28D39]" : ""
