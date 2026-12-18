@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 const publicRoot = path.resolve("public");
 const curriculumPath = path.resolve("src/data/stage1-aqidah-v2.json");
@@ -59,7 +60,29 @@ for (const filePath of [...referencedFiles].sort()) {
   } finally {
     fs.closeSync(fd);
   }
-  console.log(`PASS: ${path.relative(publicRoot, filePath)}`);
+  const loadingTask = getDocument({
+    data: new Uint8Array(fs.readFileSync(filePath)),
+    useSystemFonts: true,
+    isEvalSupported: false,
+    verbosity: 0,
+  });
+  try {
+    const pdf = await loadingTask.promise;
+    const samplePages = [...new Set([1, Math.ceil(pdf.numPages / 2), pdf.numPages])];
+    for (const pageNumber of samplePages) {
+      const page = await pdf.getPage(pageNumber);
+      await page.getOperatorList();
+    }
+    console.log(
+      `PASS: ${path.relative(publicRoot, filePath)} — PDF.js parsed ${pdf.numPages} pages (sampled ${samplePages.join(", ")})`,
+    );
+  } catch (error) {
+    throw new Error(
+      `PDF.js could not parse ${path.relative(publicRoot, filePath)}: ${String(error)}`,
+    );
+  } finally {
+    await loadingTask.destroy();
+  }
 }
 
 console.log(`Verified ${referencedFiles.size} unique curriculum PDF asset(s).`);
