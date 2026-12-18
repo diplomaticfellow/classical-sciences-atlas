@@ -125,7 +125,7 @@ async function textBoxPngBytes(
     if (layout.requiredHeight > availableHeight) {
       throw new Error("This text note is too long to fit on the remaining page. Shorten it or move it higher before exporting.");
     }
-    const renderHeight = Math.max(boxHeight, layout.requiredHeight);
+    const renderHeight = Math.min(availableHeight, Math.max(boxHeight, layout.requiredHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.ceil(width * scale));
     canvas.height = Math.max(1, Math.ceil(renderHeight * scale));
