@@ -239,7 +239,7 @@ export async function exportAnnotatedPdf(
   filename: string,
   annotations: PDFAnnotation[]
 ): Promise<void> {
-  const response = await fetch(encodeURI(pdfUrl));
+  const response = await fetch(pdfUrl);
   if (!response.ok) {
     throw new Error(`Failed to fetch PDF (${response.status}): ${pdfUrl}`);
   }
