@@ -59,20 +59,7 @@ export interface CurriculumDataset {
   sciences: ScienceData[];
 }
 
-/** Dashboard catalogue entries remain visible before books are populated. */
-export const SCIENCE_CATALOGUE: Omit<ScienceData, "books">[] = [
-  { id: "aqidah", title: "'Aqīdah", arabicTitle: "العَقِيدَة", description: "Creed and the foundations of sound belief." },
-  { id: "tajwid_quran", title: "Tajwīd & Al-Qurʾān", arabicTitle: "التَّجْوِيد وَالقُرْآن", description: "Qurʾān recitation, memorisation, revision, and tajwīd." },
-  { id: "fiqh_faraid", title: "Fiqh & Farāʾiḍ", arabicTitle: "الفِقْه وَالفَرَائِض", description: "Worship, jurisprudence, and inheritance." },
-  { id: "usul_qawaid", title: "Uṣūl al-Fiqh & Qawāʿid", arabicTitle: "أُصُول الفِقْه وَالقَوَاعِد", description: "Principles of jurisprudence and legal maxims." },
-  { id: "hadith_mustalah", title: "Ḥadīth & Muṣṭalaḥ", arabicTitle: "الحَدِيث وَمُصْطَلَحُهُ", description: "Prophetic traditions and the sciences of transmission." },
-  { id: "tafsir_ulum", title: "Tafsīr & ʿUlūm al-Qurʾān", arabicTitle: "التَّفْسِير وَعُلُومُ الْقُرْآن", description: "Qurʾānic exegesis and its foundational sciences." },
-  { id: "arabic_language", title: "Arabic Language", arabicTitle: "اللُّغَة العَرَبِيَّة", description: "Arabic grammar, morphology, and language foundations." },
-];
-
 export const curriculumData = curriculumRaw as CurriculumDataset;
-/** Backwards-compatible alias for existing imports. */
-export const stage1AqidahData = curriculumData;
 
 export function getCurriculumSciences(): ScienceData[] {
   return curriculumData.sciences;
