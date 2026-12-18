@@ -70,7 +70,7 @@ async function textBoxPngBytes(
     const scale = 3;
     const padding = 4;
     const requestedFontSize = Math.max(4, Math.min(36, annotation.fontSize ?? 11));
-    const hasArabic = /[\\u0600-\\u06FF]/.test(annotation.text);
+    const hasArabic = /[\u0600-\u06FF]/.test(annotation.text);
     const timestamp = annotation.lectureSeconds !== undefined
       ? `L${annotation.lessonNumber ?? ""} · ${annotation.lectureTimestampFormatted ?? ""}`
       : "";
@@ -83,9 +83,9 @@ async function textBoxPngBytes(
       if (!measureContext) throw new Error("Canvas text measurement is unavailable");
       measureContext.font = `${fontSize}px "Amiri", "Segoe UI", serif`;
       const lines: string[] = [];
-      for (const paragraph of annotation.text.split(/\\r?\\n/)) {
+      for (const paragraph of annotation.text.split(/\r?\n/)) {
         let line = "";
-        for (const word of paragraph.split(/\\s+/).filter(Boolean)) {
+        for (const word of paragraph.split(/\s+/).filter(Boolean)) {
           const candidate = line ? `${line} ${word}` : word;
           if (line && measureContext.measureText(candidate).width > contentWidth) {
             lines.push(line);
