@@ -57,6 +57,7 @@ export interface ScienceData {
 }
 
 export interface CurriculumDataset {
+  schemaVersion?: number;
   sciences: ScienceData[];
 }
 
