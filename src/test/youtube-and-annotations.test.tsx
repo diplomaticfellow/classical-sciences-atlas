@@ -15,7 +15,7 @@ import {
 import { useStudyState, STORAGE_KEY } from "@/hooks/useStudyState3";
 import { buildAnnotatedPdfBytes } from "@/utils/pdfExport";
 import { StudyBoard2 } from "@/components/StudyBoard2";
-import { getAqidahScience, getPdfFilename } from "@/data/curriculum";
+import { getAqidahScience, getPdfDocumentId, getPdfFilename } from "@/data/curriculum";
 
 // Mock pdfjs-dist legacy module for jsdom tests (no real canvas/worker required)
 vi.mock("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url", () => ({
@@ -315,7 +315,7 @@ describe("StudyBoard2 pdfjs-dist canvas + YouTube integration", () => {
     };
 
     const book = getAqidahScience()!.books[0]!;
-    const enFilename = getPdfFilename(book.languages.english!.pdf);
+    const enFilename = getPdfDocumentId("aqidah", book.id, "english", book.languages.english!.pdf!);
 
     render(
       <StudyBoard2
