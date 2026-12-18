@@ -1,0 +1,65 @@
+import fs from "node:fs";
+import path from "node:path";
+
+const publicRoot = path.resolve("public");
+const curriculumPath = path.resolve("src/data/stage1-aqidah-v2.json");
+const curriculum = JSON.parse(fs.readFileSync(curriculumPath, "utf8"));
+const referencedFiles = new Set();
+
+function visit(value) {
+  if (!value || typeof value !== "object") return;
+  if (Array.isArray(value)) {
+    for (const item of value) visit(item);
+    return;
+  }
+
+  for (const key of ["viewUrl", "previewUrl"]) {
+    const url = value[key];
+    if (typeof url !== "string" || !url) continue;
+
+    const pathname = new URL(url, "https://local.invalid").pathname;
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(pathname);
+    } catch {
+      throw new Error(`Invalid percent-encoding in PDF URL: ${url}`);
+    }
+
+    if (!decodedPath.startsWith("/pdfs/")) {
+      throw new Error(`PDF URL must point inside /pdfs/: ${url}`);
+    }
+
+    const filePath = path.resolve(publicRoot, decodedPath.slice(1));
+    if (!filePath.startsWith(publicRoot + path.sep)) {
+      throw new Error(`PDF URL escapes the public directory: ${url}`);
+    }
+    referencedFiles.add(filePath);
+  }
+
+  for (const child of Object.values(value)) visit(child);
+}
+
+visit(curriculum);
+
+if (referencedFiles.size === 0) {
+  throw new Error("No PDF references were found in the curriculum data.");
+}
+
+for (const filePath of [...referencedFiles].sort()) {
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    throw new Error(`Referenced PDF does not exist: ${path.relative(publicRoot, filePath)}`);
+  }
+  const fd = fs.openSync(filePath, "r");
+  try {
+    const header = Buffer.alloc(5);
+    const bytesRead = fs.readSync(fd, header, 0, 5, 0);
+    if (bytesRead !== 5 || header.toString("ascii") !== "%PDF-") {
+      throw new Error(`Referenced asset is not a PDF: ${path.relative(publicRoot, filePath)}`);
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  console.log(`PASS: ${path.relative(publicRoot, filePath)}`);
+}
+
+console.log(`Verified ${referencedFiles.size} unique curriculum PDF asset(s).`);
