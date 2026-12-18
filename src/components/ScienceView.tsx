@@ -5,7 +5,7 @@ import { useStudyState } from "@/hooks/useStudyState3";
 import { getScienceById, type BookData } from "@/data/curriculum";
 
 interface ScienceViewProps {
-  scienceId?: string;
+  scienceId: string;
   initialBookId?: string;
   onBack: () => void;
   onDashboard: () => void;
@@ -13,7 +13,7 @@ interface ScienceViewProps {
 }
 
 export function ScienceView({
-  scienceId = "aqidah",
+  scienceId,
   initialBookId,
   onBack,
   onDashboard,
