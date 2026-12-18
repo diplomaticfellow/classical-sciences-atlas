@@ -581,7 +581,8 @@ export function PDFAnnotationPanel({
       {/* Scrollable PDF.js Canvas Container */}
       <div
         ref={scrollContainerRef}
-        className="flex-1 bg-[#1b1613] border border-[#362822] overflow-y-auto overflow-x-auto editorial-scroll p-3 space-y-4"\n        style={{ ...(minFrameHeight ? { minHeight: minFrameHeight } : {}), touchAction: "pan-x pan-y" }}
+        className="flex-1 bg-[#1b1613] border border-[#362822] overflow-y-auto overflow-x-auto editorial-scroll p-3 space-y-4"
+        style={{ ...(minFrameHeight ? { minHeight: minFrameHeight } : {}), touchAction: "pan-x pan-y" }}
         style={minFrameHeight ? { minHeight: minFrameHeight } : undefined}
       >
         {isLoadingPdf && (
