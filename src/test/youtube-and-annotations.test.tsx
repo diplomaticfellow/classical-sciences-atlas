@@ -205,9 +205,9 @@ describe("Aqeedah language PDF assets", () => {
     const book = getAqidahScience()!.books[0]!;
     const arabicPdf = book.languages.arabic!.pdf;
 
-    expect(arabicPdf.previewUrl).toBe("/pdfs/usul al thalathah.pdf");
-    expect(arabicPdf.viewUrl).toBe("/pdfs/usul al thalathah.pdf");
-    expect(getPdfFilename(arabicPdf)).toBe("usul al thalathah.pdf");
+    expect(arabicPdf.previewUrl).toBe("/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf");
+    expect(arabicPdf.viewUrl).toBe("/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf");
+    expect(getPdfFilename(arabicPdf)).toBe("[AR] usul al thalathah.pdf");
   });
 });
 
