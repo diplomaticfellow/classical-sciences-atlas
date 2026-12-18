@@ -481,7 +481,8 @@
           "subtitle": "Memorize the poem",
           "languages": {}
         }
-      ]
+      ],
+      "scienceType": "maqsudiyyah"
     },
     {
       "id": "tajwid_quran",
@@ -649,7 +650,8 @@
           "id": "tajwid",
           "title": "Tajwīd"
         }
-      ]
+      ],
+      "scienceType": "maqsudiyyah"
     },
     {
       "id": "fiqh_faraid",
@@ -787,7 +789,8 @@
           "id": "faraid",
           "title": "Farāʾiḍ"
         }
-      ]
+      ],
+      "scienceType": "maqsudiyyah"
     },
     {
       "id": "usul_qawaid",
@@ -945,7 +948,8 @@
           "id": "qawaid",
           "title": "Qawāʿid Fiqhiyyah"
         }
-      ]
+      ],
+      "scienceType": "aliyyah"
     },
     {
       "id": "hadith_mustalah",
@@ -1133,7 +1137,8 @@
           "id": "mustalah",
           "title": "Muṣṭalaḥ al-Ḥadīth"
         }
-      ]
+      ],
+      "scienceType": "maqsudiyyah"
     },
     {
       "id": "tafsir_ulum",
@@ -1251,7 +1256,8 @@
           "id": "ulum",
           "title": "ʿUlūm al-Qurʾān"
         }
-      ]
+      ],
+      "scienceType": "maqsudiyyah"
     },
     {
       "id": "arabic_language",
@@ -1467,7 +1473,8 @@
           "id": "adab",
           "title": "Adab"
         }
-      ]
+      ],
+      "scienceType": "aliyyah"
     }
   ],
   "schemaVersion": 1
