@@ -174,7 +174,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
         <div className="mt-5">
           <div className="flex items-center justify-between gap-3 text-[11px] font-body text-[#EFE5D2]/65 mb-2">
             <span>Study progress</span>
-            <span className="tabular-nums">{completedLessons} / {totalLessons} lessons · {progress}%</span>
+            <span className="tabular-nums">{completedLessons} / {totalLessons} lectures · {progress}%</span>
           </div>
           <div className="dashboard-progress-track">
             <div className="dashboard-progress-fill" style={{ width: `${progress}%` }} />
@@ -261,12 +261,12 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
             <div className="dashboard-content space-y-5">
               <section className="grid grid-cols-1 md:grid-cols-3 gap-3" aria-label="Study summary">
                 <article className="dashboard-stat-card">
-                  <span className="dashboard-stat-card__label"><CheckCircle2 size={14} /> Lessons completed</span>
+                  <span className="dashboard-stat-card__label"><CheckCircle2 size={14} /> Lectures completed</span>
                   <div className="dashboard-stat-card__value">{completed}<span> / {total}</span></div>
                   <div className="dashboard-progress-track mt-3">
                     <div className="dashboard-progress-fill" style={{ width: `${overallPercent}%` }} />
                   </div>
-                  <p className="dashboard-stat-card__hint">{overallPercent}% of populated curriculum lessons</p>
+                  <p className="dashboard-stat-card__hint">{overallPercent}% of populated curriculum lectures</p>
                 </article>
                 <article className="dashboard-stat-card">
                   <span className="dashboard-stat-card__label"><NotebookPen size={14} /> Notes & annotations</span>
@@ -405,7 +405,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
                 </p>
                 <div className="dashboard-settings-row"><span>Storage key</span><code>alBasirah_state_v4</code></div>
                 <div className="dashboard-settings-row"><span>Current schema</span><strong>Version 4</strong></div>
-                <div className="dashboard-settings-row"><span>Populated curriculum lessons</span><strong>{totalCurriculumLessons}</strong></div>
+                <div className="dashboard-settings-row"><span>Populated curriculum lectures</span><strong>{totalCurriculumLessons}</strong></div>
               </article>
               <article className="dashboard-settings-card">
                 <p className="dashboard-overline">Language availability</p>
