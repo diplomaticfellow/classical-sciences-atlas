@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, BookOpen } from "lucide-react";
 import { StudyBoard2 } from "./StudyBoard2";
 import { useStudyState } from "@/hooks/useStudyState3";
@@ -20,15 +20,18 @@ export function AqidahView({
   const { state, isLoaded, getCompletedCount, setActiveStage } = useStudyState();
   const science = useMemo(() => getScienceById(scienceId), [scienceId]);
   const books = useMemo(() => science?.books ?? [], [science]);
-  // Wait for localStorage hydration before selecting the resume target.
+  // Resolve the resume target once after localStorage hydration. Keep the ref
+  // set when the user returns from Study View so it does not auto-open again.
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  const resumeResolvedRef = useRef(false);
 
   useEffect(() => {
-    if (!initialOpenStudyBoard || !isLoaded || selectedBookId) return;
+    if (!initialOpenStudyBoard || !isLoaded || resumeResolvedRef.current) return;
+    resumeResolvedRef.current = true;
     const lastBook =
       state.lastPosition?.scienceId === scienceId ? state.lastPosition.bookId : undefined;
     setSelectedBookId(lastBook ?? books[0]?.id ?? null);
-  }, [initialOpenStudyBoard, isLoaded, selectedBookId, state.lastPosition, books, scienceId]);
+  }, [initialOpenStudyBoard, isLoaded, state.lastPosition, books, scienceId]);
 
   const activeStage = state.activeStage[scienceId] ?? 1;
 

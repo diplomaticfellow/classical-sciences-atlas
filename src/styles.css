@@ -990,7 +990,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   border: 1px solid rgba(194, 141, 57, 0.36);
   background:
     radial-gradient(ellipse at 88% 20%, rgba(194, 141, 57, 0.09), transparent 48%),
-    linear-gradient(115deg, rgba(113, 9, 18, 0.2), #17110e 55%);
+    linear-gradient(115deg, rgba(113, 9, 18, 0.2), #14100E 55%);
 }
 .dashboard-resume-pill,
 .dashboard-language-chip {
@@ -1063,7 +1063,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 }
 .dashboard-book-card--placeholder {
   border-style: dashed;
-  background: rgba(21, 17, 15, 0.65);
+  background: rgba(22, 17, 14, 0.65);
 }
 .dashboard-coming-soon {
   display: inline-flex;
