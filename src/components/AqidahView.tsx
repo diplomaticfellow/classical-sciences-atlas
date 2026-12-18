@@ -67,9 +67,7 @@ export function AqidahView({
   const selectedBook: BookData | undefined = selectedBookId
     ? books.find((book) => book.id === selectedBookId)
     : undefined;
-  const visibleBooks = initialBookId
-    ? books.filter((book) => book.id === initialBookId)
-    : books;
+  const visibleBooks = books;
   const stageBooks = visibleBooks.filter((book) =>
     book.stage === activeStage && (activeSubScience === "all" || book.subScienceId === activeSubScience),
   );
