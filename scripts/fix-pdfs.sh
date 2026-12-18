@@ -95,27 +95,57 @@ while IFS= read -r -d '' pdf; do
   gs_tmp="$work_dir/normalized.pdf"
   qpdf_tmp="$work_dir/linearized.pdf"
 
-  # Ghostscript rewrites document structure while retaining vector text and
-  # embedded fonts where possible. It cannot repair defective ToUnicode maps.
-  if ! gs -q -dSAFER -dBATCH -dNOPAUSE \
+  # Record the source page count first. Ghostscript can silently drop pages
+  # from some PDFs with unusual page trees, so never accept a rewritten file
+  # unless the count is identical.
+  source_pages_status=0
+  source_pages="$(qpdf --show-npages "$pdf" 2>/dev/null)" || source_pages_status=$?
+  if [[ ! "$source_pages" =~ ^[0-9]+$ ]] ||
+     (( source_pages_status == 2 || source_pages_status > 3 )); then
+    echo "FAIL (could not safely determine source page count): $rel" >&2
+    ((failed+=1))
+    rm -rf -- "$work_dir"
+    continue
+  fi
+
+  # Default to qpdf-only linearization, which preserves the source page tree.
+  # Use Ghostscript's rewritten output only when it retains every page.
+  qpdf_input="$pdf"
+  gs_status=0
+  if gs -q -dSAFER -dBATCH -dNOPAUSE \
       -sDEVICE=pdfwrite -dCompatibilityLevel=1.7 \
       -dPDFSETTINGS=/prepress -dEmbedAllFonts=true -dSubsetFonts=true \
       -dCompressFonts=true -sOutputFile="$gs_tmp" "$pdf"; then
-    echo "FAIL (Ghostscript): $rel" >&2
-    ((failed+=1))
-    rm -rf -- "$work_dir"
-    continue
+    if [[ -s "$gs_tmp" ]] && [[ "$(head -c 5 "$gs_tmp")" == "%PDF-" ]]; then
+      gs_pages_status=0
+      gs_pages="$(qpdf --show-npages "$gs_tmp" 2>/dev/null)" || gs_pages_status=$?
+      if [[ "$gs_pages" =~ ^[0-9]+$ ]] &&
+         (( gs_pages_status == 0 || gs_pages_status == 3 )) &&
+         [[ "$gs_pages" == "$source_pages" ]]; then
+        qpdf_input="$gs_tmp"
+      else
+        echo "WARN (Ghostscript changed page count; preserving source and using qpdf-only): $rel (source=$source_pages, ghostscript=${gs_pages:-unknown})" >&2
+      fi
+    else
+      echo "WARN (Ghostscript output was invalid; preserving source and using qpdf-only): $rel" >&2
+    fi
+  else
+    echo "WARN (Ghostscript failed; preserving source and using qpdf-only): $rel" >&2
   fi
 
-  if [[ ! -s "$gs_tmp" ]] || [[ "$(head -c 5 "$gs_tmp")" != "%PDF-" ]]; then
-    echo "FAIL (Ghostscript produced an invalid PDF header): $rel" >&2
-    ((failed+=1))
-    rm -rf -- "$work_dir"
-    continue
-  fi
-
-  if ! qpdf --linearize "$gs_tmp" "$qpdf_tmp"; then
+  if ! qpdf --linearize "$qpdf_input" "$qpdf_tmp"; then
     echo "FAIL (qpdf linearization): $rel" >&2
+    ((failed+=1))
+    rm -rf -- "$work_dir"
+    continue
+  fi
+
+  output_pages_status=0
+  output_pages="$(qpdf --show-npages "$qpdf_tmp" 2>/dev/null)" || output_pages_status=$?
+  if [[ ! "$output_pages" =~ ^[0-9]+$ ]] ||
+     (( output_pages_status == 2 || output_pages_status > 3 )) ||
+     [[ "$output_pages" != "$source_pages" ]]; then
+    echo "FAIL (qpdf output changed page count): $rel (source=$source_pages, output=${output_pages:-unknown})" >&2
     ((failed+=1))
     rm -rf -- "$work_dir"
     continue
