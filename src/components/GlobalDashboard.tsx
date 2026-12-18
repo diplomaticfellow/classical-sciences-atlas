@@ -139,7 +139,11 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
     .flatMap(([key, notes]) => notes.map((note) => ({ key, note })))
     .sort((a, b) => b.note.updatedAt - a.note.updatedAt);
   const pdfAnnotationGroups = Object.entries(state.pdfAnnotations)
-    .map(([filename, annotations]) => ({ filename, annotations }))
+    .map(([filename, annotations]) => {
+      const asset = filename.includes("::") ? filename.split("::").slice(-1)[0] ?? filename : filename;
+      const label = asset.split("/").filter(Boolean).slice(-1)[0] ?? asset;
+      return { filename, label: decodeURIComponent(label), annotations };
+    })
     .filter((group) => group.annotations.length > 0);
 
   const navItems: { id: DashboardSection; label: string; icon: React.ReactNode }[] = [
@@ -403,9 +407,9 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
                   <h2 className="font-display text-xl text-[#EFE5D2]">PDF annotations</h2>
                   <span className="dashboard-muted-label">{pdfAnnotationsCount} marks</span>
                 </div>
-                {pdfAnnotationGroups.length ? pdfAnnotationGroups.map(({ filename, annotations }) => (
+                {pdfAnnotationGroups.length ? pdfAnnotationGroups.map(({ filename, label, annotations }) => (
                   <article key={filename} className="dashboard-note-card">
-                    <p className="font-body text-sm text-[#EFE5D2] break-all">{filename}</p>
+                    <p className="font-body text-sm text-[#EFE5D2] break-all">{label}</p>
                     <span className="dashboard-note-meta">{annotations.length} annotation{annotations.length === 1 ? "" : "s"}</span>
                   </article>
                 )) : <p className="dashboard-empty-state">Highlights, underlines, and page-positioned text boxes will appear here.</p>}
