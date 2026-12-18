@@ -62,6 +62,7 @@ const spines: Spine[] = getCurriculumSciences().map((science, index) => {
     stages,
   };
 });
+const allSpines = spines;
 
 // ─── Book colors (7 spines) ───────────────────────────────────────────────────
 
