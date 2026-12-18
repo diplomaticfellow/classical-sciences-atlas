@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
-import { AqidahView } from "@/components/AqidahView";
+import { ScienceView } from "@/components/ScienceView";
 import { GlobalDashboard } from "@/components/GlobalDashboard";
 import { getCurriculumSciences } from "@/data/curriculum";
 
@@ -785,7 +785,7 @@ function Index() {
   return (
     <>
       {showAqidah && (
-        <AqidahView
+        <ScienceView
           scienceId={activeScienceId}
           initialBookId={activeBookId ?? undefined}
           initialOpenStudyBoard={resumeAqidahBoard}
