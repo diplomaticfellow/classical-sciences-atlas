@@ -101,6 +101,56 @@ export function PDFAnnotationPanel({
   const [showMarksList, setShowMarksList] = useState<boolean>(false);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const pinchStateRef = useRef<{ distance: number } | null>(null);
+
+  // Two-finger pinch on touchscreens and pinch gestures from trackpads both control PDF zoom.
+  useEffect(() => {
+    const root = scrollContainerRef.current;
+    if (!root) return;
+
+    const distance = (touches: TouchList) => {
+      const first = touches.item(0);
+      const second = touches.item(1);
+      if (!first || !second) return 0;
+      return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 2) {
+        pinchStateRef.current = { distance: distance(event.touches) };
+      }
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 2 || !pinchStateRef.current) return;
+      event.preventDefault();
+      const nextDistance = distance(event.touches);
+      const previousDistance = pinchStateRef.current.distance;
+      if (previousDistance <= 0 || nextDistance <= 0) return;
+      pinchStateRef.current.distance = nextDistance;
+      const factor = nextDistance / previousDistance;
+      setZoom((current) => Math.max(0.6, Math.min(2.4, +(current * factor).toFixed(2))));
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      if (event.touches.length < 2) pinchStateRef.current = null;
+    };
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      setZoom((current) => Math.max(0.6, Math.min(2.4, +(current * Math.exp(-event.deltaY * 0.002)).toFixed(2))));
+    };
+
+    root.addEventListener("touchstart", onTouchStart, { passive: true });
+    root.addEventListener("touchmove", onTouchMove, { passive: false });
+    root.addEventListener("touchend", onTouchEnd, { passive: true });
+    root.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    root.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      root.removeEventListener("touchstart", onTouchStart);
+      root.removeEventListener("touchmove", onTouchMove);
+      root.removeEventListener("touchend", onTouchEnd);
+      root.removeEventListener("touchcancel", onTouchEnd);
+      root.removeEventListener("wheel", onWheel);
+    };
+  }, []);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   const registerPageElement = useCallback((pageNumber: number, el: HTMLDivElement | null) => {
@@ -535,7 +585,7 @@ export function PDFAnnotationPanel({
       <div
         ref={scrollContainerRef}
         className="flex-1 bg-[#1b1613] border border-[#362822] overflow-y-auto overflow-x-auto editorial-scroll p-3 space-y-4"
-        style={minFrameHeight ? { minHeight: minFrameHeight } : undefined}
+        style={{ ...(minFrameHeight ? { minHeight: minFrameHeight } : {}), touchAction: "pan-x pan-y" }}
       >
         {isLoadingPdf && (
           <div className="h-full min-h-[240px] flex items-center justify-center font-display text-sm text-[#EFE5D2]/70">

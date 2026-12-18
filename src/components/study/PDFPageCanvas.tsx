@@ -530,7 +530,7 @@ export function PDFPageCanvas({
                 border: `1.5px solid ${selected ? "#710912" : item.color}`,
                 background: "rgba(239,229,210,0.96)",
                 color: "#19130F",
-                fontSize: `${item.fontSize ?? 11}px`,
+                fontSize: `${(item.fontSize ?? 11) * zoom}px`,
               }}
               className={`absolute z-10 flex flex-col overflow-hidden shadow-sm pointer-events-auto ${activeTool === "select" ? "cursor-move" : ""} ${
                 selected ? "ring-1 ring-[#C28D39]" : ""
@@ -601,6 +601,7 @@ export function PDFPageCanvas({
                     data-annot-control
                     value={editText}
                     onChange={(event) => setEditText(event.target.value)}
+                    style={{ fontSize: `${(item.fontSize ?? 11) * zoom}px` }}
                     className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] text-[11px] leading-snug outline-none ${/[\u0600-\u06FF]/.test(editText) ? "font-arabic" : "font-body"}`}
                     aria-label="Edit text box content"
                   />
@@ -667,6 +668,7 @@ export function PDFPageCanvas({
               onChange={(event) => setDraftText(event.target.value)}
               placeholder="Write on the page..."
               dir={/[\u0600-\u06FF]/.test(draftText) ? "rtl" : "auto"}
+              style={{ fontSize: `${11 * zoom}px` }}
               className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] placeholder-[#362822]/60 text-[11px] leading-snug outline-none py-1 ${/[\u0600-\u06FF]/.test(draftText) ? "font-arabic" : "font-body"}`}
             />
             {playerReady && (

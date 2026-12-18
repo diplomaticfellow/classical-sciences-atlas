@@ -53,8 +53,9 @@ function wrapText(text: string, maxCharsPerLine: number): string[] {
 async function textBoxPngBytes(
   annotation: Extract<PDFAnnotation, { type: "text" }>,
   width: number,
-  height: number,
-): Promise<Uint8Array | null> {
+  boxHeight: number,
+  availableHeight: number,
+): Promise<{ bytes: Uint8Array; height: number } | null> {
   if (typeof document === "undefined") return null;
 
   try {
@@ -65,74 +66,108 @@ async function textBoxPngBytes(
         // Keep going with the browser's Arabic-capable fallback font.
       }
     }
+
     const scale = 3;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.ceil(width * scale));
-    canvas.height = Math.max(1, Math.ceil(height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) return null;
-    context.scale(scale, scale);
-
     const padding = 4;
-    const fontSize = Math.max(7, Math.min(18, annotation.fontSize ?? 11));
-    context.fillStyle = "rgba(239,229,210,0.97)";
-    context.fillRect(0, 0, width, height);
-    context.strokeStyle = annotation.color;
-    context.lineWidth = 1;
-    context.strokeRect(0.5, 0.5, Math.max(1, width - 1), Math.max(1, height - 1));
-
+    const requestedFontSize = Math.max(4, Math.min(36, annotation.fontSize ?? 11));
     const hasArabic = /[\u0600-\u06FF]/.test(annotation.text);
     const timestamp = annotation.lectureSeconds !== undefined
       ? `L${annotation.lessonNumber ?? ""} · ${annotation.lectureTimestampFormatted ?? ""}`
       : "";
+    const top = padding + (timestamp ? 10 : 0);
+    const contentWidth = Math.max(1, width - padding * 2);
+
+    const measureLayout = (fontSize: number) => {
+      const measureCanvas = document.createElement("canvas");
+      const measureContext = measureCanvas.getContext("2d");
+      if (!measureContext) throw new Error("Canvas text measurement is unavailable");
+      measureContext.font = `${fontSize}px "Amiri", "Segoe UI", serif`;
+      const lines: string[] = [];
+      for (const paragraph of annotation.text.split(/\r?\n/)) {
+        let line = "";
+        for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+          const candidate = line ? `${line} ${word}` : word;
+          if (line && measureContext.measureText(candidate).width > contentWidth) {
+            lines.push(line);
+            line = "";
+          }
+          if (measureContext.measureText(word).width <= contentWidth) {
+            line = line ? `${line} ${word}` : word;
+          } else {
+            // Break exceptionally long words instead of letting them overflow the box.
+            for (const character of word) {
+              const next = line + character;
+              if (line && measureContext.measureText(next).width > contentWidth) {
+                lines.push(line);
+                line = character;
+              } else {
+                line = next;
+              }
+            }
+          }
+        }
+        if (line) lines.push(line);
+        else if (!paragraph.trim()) lines.push("");
+      }
+      if (lines.length === 0) lines.push("");
+      const lineHeight = fontSize * 1.35;
+      return { lines, lineHeight, requiredHeight: top + lines.length * lineHeight + padding };
+    };
+
+    // Preserve the chosen type size where possible. Grow the exported box downward
+    // to reveal all lines; only reduce type when the remaining page height requires it.
+    let fontSize = requestedFontSize;
+    let layout = measureLayout(fontSize);
+    while (layout.requiredHeight > availableHeight && fontSize > 1.5) {
+      fontSize = Math.max(1.5, fontSize - 0.5);
+      layout = measureLayout(fontSize);
+    }
+    if (layout.requiredHeight > availableHeight) {
+      throw new Error("This text note is too long to fit on the remaining page. Shorten it or move it higher before exporting.");
+    }
+    const renderHeight = Math.min(availableHeight, Math.max(boxHeight, layout.requiredHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.ceil(width * scale));
+    canvas.height = Math.max(1, Math.ceil(renderHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.scale(scale, scale);
+
+    context.fillStyle = "rgba(239,229,210,0.97)";
+    context.fillRect(0, 0, width, renderHeight);
+    context.strokeStyle = annotation.color;
+    context.lineWidth = 1;
+    context.strokeRect(0.5, 0.5, Math.max(1, width - 1), Math.max(1, renderHeight - 1));
 
     if (timestamp) {
       context.font = '7px "Amiri", "Segoe UI", serif';
       context.fillStyle = "#710912";
       context.textAlign = "left";
       context.direction = "ltr";
-      context.fillText(timestamp, padding, padding + 1, Math.max(1, width - padding * 2));
+      context.fillText(timestamp, padding, padding + 1, contentWidth);
     }
 
     context.font = `${fontSize}px "Amiri", "Segoe UI", serif`;
     context.fillStyle = "#19130F";
     context.direction = hasArabic ? "rtl" : "ltr";
     context.textAlign = hasArabic ? "right" : "left";
-    const contentWidth = Math.max(1, width - padding * 2);
-    const words = annotation.text.split(/\s+/).filter(Boolean);
-    const lines: string[] = [];
-    let line = "";
-    for (const word of words) {
-      const candidate = line ? `${line} ${word}` : word;
-      if (line && context.measureText(candidate).width > contentWidth) {
-        lines.push(line);
-        line = word;
-      } else {
-        line = candidate;
-      }
-    }
-    if (line) lines.push(line);
-
-    const lineHeight = fontSize * 1.35;
-    const top = padding + (timestamp ? 10 : 0);
-    const maxLines = Math.max(1, Math.floor((height - top - padding) / lineHeight));
-    lines.slice(0, maxLines).forEach((textLine, index) => {
+    layout.lines.forEach((textLine, index) => {
       context.fillText(
         textLine,
         hasArabic ? width - padding : padding,
-        top + index * lineHeight,
+        top + (index + 1) * layout.lineHeight - fontSize * 0.2,
         contentWidth,
       );
     });
 
-    const dataUrl = canvas.toDataURL("image/png");
-    const base64 = dataUrl.split(",")[1];
+    const base64 = canvas.toDataURL("image/png").split(",")[1];
     if (!base64) return null;
     const binary = atob(base64);
     const bytes = new Uint8Array(binary.length);
     for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-    return bytes;
-  } catch {
+    return { bytes, height: renderHeight };
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("too long to fit")) throw error;
     // Canvas is unavailable in non-browser test environments; use the PDF text fallback.
     return null;
   }
