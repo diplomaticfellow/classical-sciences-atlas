@@ -224,15 +224,20 @@ export async function buildAnnotatedPdfBytes(
       const boxWidth = Math.max(24, annot.w * pageWidth);
       const boxHeight = Math.max(18, annot.h * pageHeight);
       const boxY = Math.max(0, pageHeight - (annot.y + annot.h) * pageHeight);
-      const pngBytes = await textBoxPngBytes(annot, boxWidth, boxHeight);
+      const renderedText = await textBoxPngBytes(
+        annot,
+        boxWidth,
+        boxHeight,
+        pageHeight - annot.y * pageHeight,
+      );
 
-      if (pngBytes) {
-        const image = await pdfDoc.embedPng(pngBytes);
+      if (renderedText) {
+        const image = await pdfDoc.embedPng(renderedText.bytes);
         page.drawImage(image, {
           x: boxX,
-          y: boxY,
+          y: pageHeight - annot.y * pageHeight - renderedText.height,
           width: boxWidth,
-          height: boxHeight,
+          height: renderedText.height,
         });
       } else {
         // Non-browser fallback used by tests and server-side export paths.
