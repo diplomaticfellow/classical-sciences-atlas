@@ -37,17 +37,14 @@ src/
       PDFAnnotationPanel.tsx    # Document controls, annotations, and export
       PDFPageCanvas.tsx         # Page-level annotation interaction
       YouTubeLecturePlayer.tsx  # YouTube player lifecycle and playback status
-    ui/                         # Reusable interface primitives
   data/
     curriculum.ts               # Curriculum types, catalogue, and data helpers
     stage1-aqidah-v2.json       # Populated Stage 1 'Aqidah curriculum
   hooks/
     useStudyState3.ts           # Persistent study state and update operations
-    use-mobile.tsx              # Responsive viewport hook
   lib/
     error-capture.ts            # Server-side error capture
     error-page.ts               # Shared server error response page
-    utils.ts                    # Shared utility functions
   routes/
     __root.tsx                  # Application shell and root route
     index.tsx                   # Landing page and primary application entry
@@ -126,7 +123,7 @@ Typography uses system serif and sans-serif stacks, with Amiri as the preferred 
 - Load study documents only when their study workspace is opened; avoid preloading every document from the landing page.
 - Keep page rendering viewport-aware so long documents do not require every page to be rendered immediately.
 - Prefer appropriately compressed source documents. Rasterized pages can improve compatibility with some Arabic documents, but unnecessarily high-resolution images can make a PDF very large and slow to download.
-- Avoid adding runtime dependencies for one-off maintenance tasks. Build/validation scripts should only remain when they are part of an actively used workflow.
+- Keep only interface primitives and hooks that are imported by the application; remove unused starter scaffolding. Build/validation scripts should only remain when they are part of an actively used workflow.
 - Do not add image-heavy decorative assets or large libraries to the initial landing-page bundle without a measurable benefit.
 
 ## Development
@@ -145,6 +142,10 @@ npm run lint
 npm test
 npm run build
 ```
+
+## Repository cleanup
+
+The unused generated component-library scaffold, its generator configuration, and helper files were removed after confirming that application code does not import them. The application uses its own components and styles directly.
 
 ## Maintenance rules
 
