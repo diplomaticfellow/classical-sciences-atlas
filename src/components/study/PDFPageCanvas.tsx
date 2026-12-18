@@ -321,12 +321,13 @@ export function PDFPageCanvas({
   return (
     <div
       data-page={pageNumber}
+      data-darkreader-ignore
       ref={(el) => {
         wrapperRef.current = el;
         registerPageElement(pageNumber, el);
       }}
       style={{ width: `${cssWidth}px`, height: `${cssHeight}px` }}
-      className="relative mx-auto bg-white shadow-lg flex-shrink-0 select-none"
+      className="pdf-page-shell relative mx-auto bg-white shadow-lg flex-shrink-0 select-none"
     >
       {/* 1. Rendered PDF.js Page Canvas */}
       <canvas
@@ -336,8 +337,13 @@ export function PDFPageCanvas({
           height: `${cssHeight}px`,
           display: "block",
           backgroundColor: "#ffffff",
+          colorScheme: "light",
+          filter: "none",
+          mixBlendMode: "normal",
+          forcedColorAdjust: "none",
         }}
         data-darkreader-inline-bgcolor="#ffffff"
+        data-darkreader-ignore
       />
 
       {/* 2. Page-Locked Overlaid Annotation Layer */}

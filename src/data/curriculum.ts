@@ -7,13 +7,8 @@ export interface PDFSource {
   label?: string;
 }
 
-export function getPdfFilename(pdf: PDFSource): string {
-  if (pdf.filename) return pdf.filename;
-  const raw = pdf.previewUrl || pdf.viewUrl;
-  const clean = raw.split('#')[0]?.split('?')[0] ?? raw;
-  const segment = clean.split('/').filter(Boolean).pop();
-  return segment ? decodeURIComponent(segment) : 'document.pdf';
-}
+export type StudyLanguage = "english" | "arabic";
+export type LanguageCode = "en" | "ar";
 
 export interface Lesson {
   lesson: number;
@@ -25,9 +20,14 @@ export interface Track {
   id: string;
   label: string;
   level: string;
-  /** Optional teacher-specific PDF edition if different from the book's default language PDF */
+  /** Optional teacher-specific PDF edition when it differs from the language default. */
   pdf?: PDFSource;
   lessons: Lesson[];
+}
+
+export interface BookLanguageData {
+  pdf: PDFSource;
+  tracks: Track[];
 }
 
 export interface BookData {
@@ -37,20 +37,15 @@ export interface BookData {
   title: string;
   arabicTitle: string;
   subtitle: string;
-  pdfs: {
-    en: PDFSource;
-    ar: PDFSource;
-  };
-  tracks: {
-    en: Track[];
-    ar: Track[];
-  };
+  /** Omit a language key when the book has no material in that language. */
+  languages: Partial<Record<StudyLanguage, BookLanguageData>>;
 }
 
 export interface ScienceData {
   id: string;
   title: string;
   arabicTitle: string;
+  description?: string;
   books: BookData[];
 }
 
@@ -58,18 +53,66 @@ export interface CurriculumDataset {
   sciences: ScienceData[];
 }
 
+/** Dashboard catalogue entries remain visible before books are populated. */
+export const SCIENCE_CATALOGUE: Omit<ScienceData, "books">[] = [
+  { id: "aqidah", title: "'Aqīdah", arabicTitle: "العَقِيدَة", description: "Creed and the foundations of sound belief." },
+  { id: "tajwid_quran", title: "Tajwīd & Al-Qurʾān", arabicTitle: "التَّجْوِيد وَالقُرْآن", description: "Qurʾān recitation, memorisation, revision, and tajwīd." },
+  { id: "fiqh_faraid", title: "Fiqh & Farāʾiḍ", arabicTitle: "الفِقْه وَالفَرَائِض", description: "Worship, jurisprudence, and inheritance." },
+  { id: "usul_qawaid", title: "Uṣūl al-Fiqh & Qawāʿid", arabicTitle: "أُصُول الفِقْه وَالقَوَاعِد", description: "Principles of jurisprudence and legal maxims." },
+  { id: "hadith_mustalah", title: "Ḥadīth & Muṣṭalaḥ", arabicTitle: "الحَدِيث وَمُصْطَلَحُهُ", description: "Prophetic traditions and the sciences of transmission." },
+  { id: "tafsir_ulum", title: "Tafsīr & ʿUlūm al-Qurʾān", arabicTitle: "التَّفْسِير وَعُلُومُ الْقُرْآن", description: "Qurʾānic exegesis and its foundational sciences." },
+  { id: "arabic_language", title: "Arabic Language", arabicTitle: "اللُّغَة العَرَبِيَّة", description: "Arabic grammar, morphology, and language foundations." },
+];
+
 export const stage1AqidahData = stage1AqidahRaw as CurriculumDataset;
 
+export function getCurriculumSciences(): ScienceData[] {
+  const populated = new Map(stage1AqidahData.sciences.map((science) => [science.id, science]));
+  const catalogueIds = new Set(SCIENCE_CATALOGUE.map((science) => science.id));
+  const catalogue = SCIENCE_CATALOGUE.map((science) => ({
+    ...science,
+    books: populated.get(science.id)?.books ?? [],
+  }));
+  const additional = stage1AqidahData.sciences.filter((science) => !catalogueIds.has(science.id));
+  return [...catalogue, ...additional];
+}
+
+export function getScienceById(scienceId: string): ScienceData | undefined {
+  return getCurriculumSciences().find((science) => science.id === scienceId);
+}
+
 export function getAqidahScience(): ScienceData | undefined {
-  return stage1AqidahData.sciences.find((s) => s.id === "aqidah");
+  return getScienceById("aqidah");
+}
+
+export function getTotalCurriculumLessons(sciences = getCurriculumSciences()): number {
+  return sciences.reduce(
+    (scienceSum, science) =>
+      scienceSum +
+      science.books.reduce(
+        (bookSum, book) =>
+          bookSum +
+          Object.values(book.languages).reduce(
+            (languageSum, languageData) =>
+              languageSum +
+              (languageData?.tracks.reduce((trackSum, track) => trackSum + track.lessons.length, 0) ?? 0),
+            0,
+          ),
+        0,
+      ),
+    0,
+  );
 }
 
 export function getTotalAqidahLessons(): number {
   const aqidah = getAqidahScience();
-  if (!aqidah) return 0;
-  return aqidah.books.reduce((bookSum, book) => {
-    const enCount = book.tracks.en.reduce((sum, t) => sum + t.lessons.length, 0);
-    const arCount = book.tracks.ar.reduce((sum, t) => sum + t.lessons.length, 0);
-    return bookSum + enCount + arCount;
-  }, 0);
+  return aqidah ? getTotalCurriculumLessons([aqidah]) : 0;
+}
+
+export function getPdfFilename(pdf: PDFSource): string {
+  if (pdf.filename) return pdf.filename;
+  const raw = pdf.previewUrl || pdf.viewUrl;
+  const clean = raw.split("#")[0]?.split("?")[0] ?? raw;
+  const segment = clean.split("/").filter(Boolean).pop();
+  return segment ? decodeURIComponent(segment) : "document.pdf";
 }

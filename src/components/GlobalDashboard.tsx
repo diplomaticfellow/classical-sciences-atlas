@@ -1,168 +1,422 @@
-import React from "react";
-import { X, Clock, BookOpen, MessageSquare, RotateCcw, Play } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import {
+  Activity,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock3,
+  FileText,
+  Home,
+  LibraryBig,
+  MessageSquareText,
+  NotebookPen,
+  Settings2,
+  StickyNote,
+  X,
+} from "lucide-react";
 import { useStudyState } from "@/hooks/useStudyState3";
-import { getTotalAqidahLessons } from "@/data/curriculum";
+import {
+  getCurriculumSciences,
+  getTotalCurriculumLessons,
+  type BookData,
+  type ScienceData,
+} from "@/data/curriculum";
+
+type DashboardSection = "dashboard" | "notes" | "subjects" | "settings";
 
 interface GlobalDashboardProps {
   onClose: () => void;
-  onResume?: () => void;
+  onOpenScience: (scienceId: string, resume?: boolean) => void;
 }
 
-export function GlobalDashboard({ onClose, onResume }: GlobalDashboardProps) {
+function countBookLessons(book: BookData): number {
+  return Object.values(book.languages).reduce(
+    (total, language) =>
+      total + (language?.tracks.reduce((trackTotal, track) => trackTotal + track.lessons.length, 0) ?? 0),
+    0,
+  );
+}
+
+function countBookCompletions(
+  completedLessons: Record<string, boolean>,
+  scienceId: string,
+  bookId: string,
+): number {
+  const prefix = `${scienceId}:${bookId}:`;
+  return Object.entries(completedLessons).reduce(
+    (total, [key, done]) => total + (done && key.startsWith(prefix) ? 1 : 0),
+    0,
+  );
+}
+
+function bookById(sciences: ScienceData[], scienceId: string, bookId: string): BookData | undefined {
+  return sciences.find((science) => science.id === scienceId)?.books.find((book) => book.id === bookId);
+}
+
+function scienceLabel(sciences: ScienceData[], scienceId: string): string {
+  return sciences.find((science) => science.id === scienceId)?.title ?? scienceId;
+}
+
+function languageLabel(language: string): string {
+  return language === "english" ? "English" : "العربية";
+}
+
+export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps) {
   const { state, isLoaded, getOverallProgress } = useStudyState();
+  const [section, setSection] = useState<DashboardSection>("dashboard");
+  const [scienceFilter, setScienceFilter] = useState("all");
+  const sciences = useMemo(() => getCurriculumSciences(), []);
+  const totalCurriculumLessons = getTotalCurriculumLessons(sciences);
 
   if (!isLoaded) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#0D0D0D]/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-[#0D0D0D] border border-[#362822] p-8 max-w-md w-full shadow-2xl">
-          <p className="font-body text-[#EFE5D2]/80 text-sm">Loading dashboard...</p>
-        </div>
+      <div className="fixed inset-0 z-50 bg-[#0D0D0D] text-[#EFE5D2] flex items-center justify-center p-6">
+        <div className="font-body text-sm text-[#EFE5D2]/70">Loading your study dashboard…</div>
       </div>
     );
   }
 
-  const totalCurriculumLessons = getTotalAqidahLessons();
   const { completed, total } = getOverallProgress(totalCurriculumLessons);
-  const completionPercent = total > 0 ? Math.round((completed / total) * 100) : 0;
-
-  const totalNotes = Object.values(state.timestampedNotes).reduce(
-    (sum, list) => sum + list.length,
-    0,
+  const overallPercent = total > 0 ? Math.min(100, Math.round((completed / total) * 100)) : 0;
+  const generalNotesCount = Object.values(state.generalNotes).filter((note) => note.trim().length > 0).length;
+  const timestampedNotesCount = Object.values(state.timestampedNotes).reduce((sum, notes) => sum + notes.length, 0);
+  const pdfAnnotationsCount = Object.values(state.pdfAnnotations).reduce((sum, annotations) => sum + annotations.length, 0);
+  const allNotesCount = generalNotesCount + timestampedNotesCount + pdfAnnotationsCount;
+  const populatedBooks = sciences.flatMap((science) =>
+    science.books.map((book) => ({ science, book })),
   );
-  const totalAnnotations = Object.values(state.pdfAnnotations).reduce(
-    (sum, list) => sum + list.length,
-    0,
+  const activeBooksCount = populatedBooks.filter(({ science, book }) =>
+    countBookCompletions(state.completedLessons, science.id, book.id) > 0 ||
+    (state.lastPosition?.scienceId === science.id && state.lastPosition?.bookId === book.id),
+  ).length;
+
+  const lastPosition = state.lastPosition;
+  const lastBook = lastPosition
+    ? bookById(sciences, lastPosition.scienceId, lastPosition.bookId)
+    : undefined;
+  const lastScience = lastPosition
+    ? sciences.find((science) => science.id === lastPosition.scienceId)
+    : undefined;
+  const lastTrack = lastBook && lastPosition
+    ? Object.values(lastBook.languages)
+        .flatMap((language) => language?.tracks ?? [])
+        .find((track) => track.id === lastPosition.trackId)
+    : undefined;
+  const defaultResume = populatedBooks[0];
+  const resumeScienceId = lastBook && lastScience ? lastScience.id : defaultResume?.science.id;
+  const resumeBookTitle = lastBook?.title ?? defaultResume?.book.title ?? "No books published yet";
+  const resumeLesson = lastPosition && lastBook
+    ? `Lesson ${lastPosition.lessonIndex + 1}`
+    : defaultResume
+      ? "Begin with the first lesson"
+      : "Curriculum coming soon";
+  const resumeTeacher = lastTrack?.label ?? (defaultResume ? "Choose an explanation" : "No teacher track available");
+  const resumeDescription = lastScience
+    ? `${lastScience.title} · ${resumeTeacher}`
+    : defaultResume
+      ? `${defaultResume.science.title} · ${resumeTeacher}`
+      : "New books and lesson tracks will appear here.";
+  const filteredSciences = sciences.filter((science) =>
+    scienceFilter === "all" || science.id === scienceFilter,
   );
 
-  const hasProgress =
-    completed > 0 || totalNotes > 0 || totalAnnotations > 0 || state.lastPosition !== null;
-  const lastUpdatedMins = Math.floor((Date.now() - state.lastUpdated) / 1000 / 60);
+  const generalNotes = Object.entries(state.generalNotes)
+    .filter(([, note]) => note.trim().length > 0)
+    .sort((a, b) => b[0].localeCompare(a[0]));
+  const timestampedNotes = Object.entries(state.timestampedNotes)
+    .flatMap(([key, notes]) => notes.map((note) => ({ key, note })))
+    .sort((a, b) => b.note.updatedAt - a.note.updatedAt);
+  const pdfAnnotationGroups = Object.entries(state.pdfAnnotations)
+    .map(([filename, annotations]) => ({ filename, annotations }))
+    .filter((group) => group.annotations.length > 0);
 
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-[#0D0D0D]/85 backdrop-blur-sm flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Study Dashboard"
-    >
-      <div className="bg-[#0D0D0D] border border-[#362822] p-7 max-w-md w-full shadow-2xl relative">
-        {/* Top gold accent line */}
-        <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#710912] via-[#C28D39] to-[#710912]" />
+  const navItems: { id: DashboardSection; label: string; icon: React.ReactNode }[] = [
+    { id: "dashboard", label: "Dashboard", icon: <Home size={16} /> },
+    { id: "notes", label: "My Notes / Annotations", icon: <StickyNote size={16} /> },
+    { id: "subjects", label: "Subjects / Sciences", icon: <LibraryBig size={16} /> },
+    { id: "settings", label: "Settings", icon: <Settings2 size={16} /> },
+  ];
 
-        <div className="flex items-center justify-between mb-6 pb-4 border-b border-[#362822]">
-          <div>
-            <p className="font-body text-[10px] uppercase tracking-[0.16em] text-[#C28D39]">
-              Al-Baṣīrah · Progress
-            </p>
-            <h2 className="font-display text-2xl text-[#EFE5D2] font-normal tracking-tight mt-0.5">
-              Study Dashboard
-            </h2>
+  const sectionTitle: Record<DashboardSection, string> = {
+    dashboard: "Your Study Dashboard",
+    notes: "My Notes & Annotations",
+    subjects: "Subjects & Sciences",
+    settings: "Study Settings",
+  };
+
+  const renderBookCard = (science: ScienceData, book: BookData) => {
+    const totalLessons = countBookLessons(book);
+    const completedLessons = countBookCompletions(state.completedLessons, science.id, book.id);
+    const progress = totalLessons > 0 ? Math.min(100, Math.round(completedLessons / totalLessons * 100)) : 0;
+    const languageEntries = Object.entries(book.languages).filter(([, data]) => Boolean(data));
+    const teacherCount = languageEntries.reduce((sum, [, data]) => sum + (data?.tracks.length ?? 0), 0);
+
+    return (
+      <article key={`${science.id}:${book.id}`} className="dashboard-book-card">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="dashboard-overline">{science.title}</p>
+            <h3 className="font-display text-lg text-[#EFE5D2] mt-1">{book.title}</h3>
+            <p className="font-body text-xs text-[#EFE5D2]/55 mt-1">{book.subtitle}</p>
           </div>
-          <button
-            onClick={onClose}
-            className="p-2 border border-[#362822] hover:border-[#C28D39] text-[#EFE5D2]/70 hover:text-[#EFE5D2] transition-colors cursor-pointer"
-            aria-label="Close dashboard"
-          >
-            <X size={16} />
-          </button>
+          <span lang="ar" dir="rtl" className="font-arabic text-xl text-[#C28D39] text-right shrink-0">
+            {book.arabicTitle}
+          </span>
         </div>
 
-        {!hasProgress ? (
-          <div className="text-center py-8 border border-[#362822] bg-[#16110E] px-4">
-            <BookOpen size={34} className="mx-auto text-[#C28D39]/70 mb-3" strokeWidth={1.3} />
-            <p className="font-display text-lg text-[#EFE5D2]">No study sessions yet</p>
-            <p className="font-body text-xs text-[#EFE5D2]/60 mt-1">
-              Open a volume and begin a lesson to record your progress, notes, and annotations.
-            </p>
+        <div className="flex flex-wrap items-center gap-2 mt-4">
+          {languageEntries.map(([language]) => (
+            <span key={language} className="dashboard-language-chip">{languageLabel(language)}</span>
+          ))}
+          <span className="dashboard-language-chip">{teacherCount} teacher{teacherCount === 1 ? "" : "s"}</span>
+        </div>
+
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-3 text-[11px] font-body text-[#EFE5D2]/65 mb-2">
+            <span>Study progress</span>
+            <span className="tabular-nums">{completedLessons} / {totalLessons} lessons · {progress}%</span>
           </div>
-        ) : (
-          <div className="space-y-3.5">
-            {/* Overall Progress */}
-            <div className="bg-[#16110E] border border-[#362822] p-4">
-              <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-2.5">
-                  <BookOpen size={15} className="text-[#C28D39]" />
-                  <span className="font-body text-[11px] uppercase tracking-[0.12em] text-[#C28D39] font-medium">
-                    Curriculum Progress
-                  </span>
-                </div>
-                <span className="font-display text-2xl text-[#EFE5D2]">{completionPercent}%</span>
-              </div>
-              <p className="font-body text-xs text-[#EFE5D2]/70 mb-3">
-                {completed} of {total} lessons completed
-              </p>
-              <div className="h-1.5 bg-[#362822] overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-[#710912] to-[#C28D39] transition-all duration-500"
-                  style={{ width: `${completionPercent}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Notes & Annotations */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="bg-[#16110E] border border-[#362822] p-4">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <Clock size={14} className="text-[#C28D39]" />
-                  <span className="font-body text-[10px] uppercase tracking-[0.1em] text-[#EFE5D2]/70">
-                    Pinned Notes
-                  </span>
-                </div>
-                <div className="font-display text-2xl text-[#EFE5D2]">{totalNotes}</div>
-                <p className="font-body text-[11px] text-[#EFE5D2]/55 mt-0.5">lecture timestamps</p>
-              </div>
-
-              <div className="bg-[#16110E] border border-[#362822] p-4">
-                <div className="flex items-center gap-2 mb-1.5">
-                  <MessageSquare size={14} className="text-[#C28D39]" />
-                  <span className="font-body text-[10px] uppercase tracking-[0.1em] text-[#EFE5D2]/70">
-                    PDF Marks
-                  </span>
-                </div>
-                <div className="font-display text-2xl text-[#EFE5D2]">{totalAnnotations}</div>
-                <p className="font-body text-[11px] text-[#EFE5D2]/55 mt-0.5">
-                  saved on PDF pages
-                </p>
-              </div>
-            </div>
-
-            {/* Resume Position */}
-            {state.lastPosition && (
-              <div className="bg-[#16110E] border border-[#362822] p-4">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
-                    <RotateCcw size={14} className="text-[#C28D39]" />
-                    <span className="font-body text-[10px] uppercase tracking-[0.12em] text-[#C28D39]">
-                      Last Session
-                    </span>
-                  </div>
-                  <span className="font-body text-[11px] text-[#EFE5D2]/60">
-                    {lastUpdatedMins < 1 ? "Just now" : `${lastUpdatedMins} min ago`}
-                  </span>
-                </div>
-                <p className="font-display text-sm text-[#EFE5D2]">
-                  Lesson {state.lastPosition.lessonIndex + 1} · {state.lastPosition.trackId}
-                </p>
-                {onResume && (
-                  <button
-                    onClick={onResume}
-                    className="mt-3 w-full py-2 px-3 bg-[#710912] hover:bg-[#8a0d18] border border-[#C28D39]/40 text-[#EFE5D2] font-body text-xs uppercase tracking-[0.1em] font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Play size={13} />
-                    Resume Where You Left Off
-                  </button>
-                )}
-              </div>
-            )}
+          <div className="dashboard-progress-track">
+            <div className="dashboard-progress-fill" style={{ width: `${progress}%` }} />
           </div>
-        )}
+        </div>
 
-        <button
-          onClick={onClose}
-          className="w-full mt-5 py-2.5 px-4 bg-[#362822]/60 hover:bg-[#362822] text-[#EFE5D2] font-body text-xs uppercase tracking-[0.12em] transition-colors border border-[#362822] hover:border-[#C28D39]/50 cursor-pointer"
-        >
-          Close
+        <button onClick={() => onOpenScience(science.id, false)} className="dashboard-open-button mt-5">
+          Open Book Dashboard <ArrowRight size={14} />
         </button>
+      </article>
+    );
+  };
+
+  const renderScienceCards = () => (
+    <div className="grid grid-cols-1 xl:grid-cols-2 gap-3">
+      {filteredSciences.map((science) => (
+        science.books.length > 0
+          ? science.books.map((book) => renderBookCard(science, book))
+          : (
+            <article key={science.id} className="dashboard-book-card dashboard-book-card--placeholder">
+              <p className="dashboard-overline">Subject · Not yet populated</p>
+              <div className="flex items-start justify-between gap-3">
+                <h3 className="font-display text-xl text-[#EFE5D2] mt-2">{science.title}</h3>
+                <span lang="ar" dir="rtl" className="font-arabic text-xl text-[#C28D39]">{science.arabicTitle}</span>
+              </div>
+              <p className="font-body text-xs leading-relaxed text-[#EFE5D2]/55 mt-3">
+                {science.description ?? "Books, teachers, lecture playlists, and PDFs will be added here."}
+              </p>
+              <span className="dashboard-coming-soon mt-5">Coming soon</span>
+            </article>
+          )
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="fixed inset-0 z-50 bg-[#0D0D0D] text-[#EFE5D2] overflow-y-auto">
+      <div className="dashboard-shell min-h-full">
+        <aside className="dashboard-sidebar">
+          <div className="dashboard-sidebar__heading">
+            <span className="dashboard-sidebar__eyebrow">Al-Baṣīrah</span>
+            <span className="font-display text-xl text-[#EFE5D2]">Study Space</span>
+            <span className="font-arabic text-sm text-[#C28D39]" lang="ar" dir="rtl">مساحة الدراسة</span>
+          </div>
+
+          <nav className="dashboard-nav" aria-label="Dashboard navigation">
+            {navItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => setSection(item.id)}
+                className={`dashboard-nav__item ${section === item.id ? "dashboard-nav__item--active" : ""}`}
+                aria-current={section === item.id ? "page" : undefined}
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+
+          <div className="dashboard-sidebar__footer">
+            <div className="dashboard-sidebar__status">
+              <span className="dashboard-status-dot" />
+              <span>Progress saved locally</span>
+            </div>
+            <button onClick={onClose} className="dashboard-nav__item dashboard-nav__item--back">
+              <ArrowRight size={16} className="rotate-180" />
+              <span>Return to Library</span>
+            </button>
+          </div>
+        </aside>
+
+        <main className="dashboard-main">
+          <header className="dashboard-topbar">
+            <div>
+              <p className="dashboard-overline">Student Progress & Curriculum</p>
+              <h1 className="font-display text-2xl sm:text-3xl text-[#EFE5D2] mt-1">{sectionTitle[section]}</h1>
+            </div>
+            <button onClick={onClose} className="dashboard-close-button" aria-label="Close dashboard">
+              <X size={17} />
+            </button>
+          </header>
+
+          {section === "dashboard" && (
+            <div className="dashboard-content space-y-5">
+              <section className="grid grid-cols-1 md:grid-cols-3 gap-3" aria-label="Study summary">
+                <article className="dashboard-stat-card">
+                  <span className="dashboard-stat-card__label"><CheckCircle2 size={14} /> Lessons completed</span>
+                  <div className="dashboard-stat-card__value">{completed}<span> / {total}</span></div>
+                  <div className="dashboard-progress-track mt-3">
+                    <div className="dashboard-progress-fill" style={{ width: `${overallPercent}%` }} />
+                  </div>
+                  <p className="dashboard-stat-card__hint">{overallPercent}% of populated curriculum lessons</p>
+                </article>
+                <article className="dashboard-stat-card">
+                  <span className="dashboard-stat-card__label"><NotebookPen size={14} /> Notes & annotations</span>
+                  <div className="dashboard-stat-card__value">{allNotesCount}</div>
+                  <p className="dashboard-stat-card__hint">{generalNotesCount} lesson notes · {timestampedNotesCount} pinned · {pdfAnnotationsCount} PDF marks</p>
+                </article>
+                <article className="dashboard-stat-card">
+                  <span className="dashboard-stat-card__label"><Activity size={14} /> Active books</span>
+                  <div className="dashboard-stat-card__value">{activeBooksCount}<span> / {populatedBooks.length}</span></div>
+                  <p className="dashboard-stat-card__hint">Books with saved study activity</p>
+                </article>
+              </section>
+
+              <section className="dashboard-resume-card">
+                <div className="min-w-0 flex-1">
+                  <p className="dashboard-overline">Continue studying</p>
+                  <h2 className="font-display text-xl sm:text-2xl text-[#EFE5D2] mt-2">{resumeBookTitle}</h2>
+                  <p className="font-body text-xs sm:text-sm text-[#EFE5D2]/65 mt-1">{resumeDescription}</p>
+                  <div className="flex flex-wrap items-center gap-2 mt-4">
+                    <span className="dashboard-resume-pill"><BookOpen size={12} /> {resumeLesson}</span>
+                    {lastTrack && <span className="dashboard-resume-pill"><MessageSquareText size={12} /> {lastTrack.label}</span>}
+                  </div>
+                </div>
+                <button
+                  onClick={() => resumeScienceId && onOpenScience(resumeScienceId, true)}
+                  disabled={!resumeScienceId}
+                  className="dashboard-resume-button shrink-0"
+                >
+                  <span>{lastPosition ? "Resume lesson" : "Start studying"}</span>
+                  <ArrowRight size={15} />
+                </button>
+              </section>
+
+              <section>
+                <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+                  <div>
+                    <p className="dashboard-overline">Your learning path</p>
+                    <h2 className="font-display text-xl text-[#EFE5D2] mt-1">Curriculum & Books</h2>
+                  </div>
+                  <button onClick={() => setSection("subjects")} className="dashboard-text-link">
+                    All subjects <ArrowRight size={13} />
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2 mb-4">
+                  <button onClick={() => setScienceFilter("all")} className={`dashboard-filter ${scienceFilter === "all" ? "dashboard-filter--active" : ""}`}>All sciences</button>
+                  {sciences.map((science) => (
+                    <button key={science.id} onClick={() => setScienceFilter(science.id)} className={`dashboard-filter ${scienceFilter === science.id ? "dashboard-filter--active" : ""}`}>
+                      {science.title}
+                    </button>
+                  ))}
+                </div>
+                {renderScienceCards()}
+              </section>
+            </div>
+          )}
+
+          {section === "subjects" && (
+            <div className="dashboard-content">
+              <div className="mb-4">
+                <p className="font-body text-sm text-[#EFE5D2]/65">Browse the sciences and open a populated book dashboard. Subjects without structured material are marked as coming soon.</p>
+              </div>
+              <div className="flex flex-wrap gap-2 mb-4">
+                <button onClick={() => setScienceFilter("all")} className={`dashboard-filter ${scienceFilter === "all" ? "dashboard-filter--active" : ""}`}>All sciences</button>
+                {sciences.map((science) => (
+                  <button key={science.id} onClick={() => setScienceFilter(science.id)} className={`dashboard-filter ${scienceFilter === science.id ? "dashboard-filter--active" : ""}`}>
+                    {science.title}
+                  </button>
+                ))}
+              </div>
+              {renderScienceCards()}
+            </div>
+          )}
+
+          {section === "notes" && (
+            <div className="dashboard-content space-y-5">
+              <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <article className="dashboard-stat-card"><span className="dashboard-stat-card__label"><FileText size={14} /> General notes</span><div className="dashboard-stat-card__value">{generalNotesCount}</div></article>
+                <article className="dashboard-stat-card"><span className="dashboard-stat-card__label"><Clock3 size={14} /> Timestamped notes</span><div className="dashboard-stat-card__value">{timestampedNotesCount}</div></article>
+                <article className="dashboard-stat-card"><span className="dashboard-stat-card__label"><MessageSquareText size={14} /> PDF annotations</span><div className="dashboard-stat-card__value">{pdfAnnotationsCount}</div></article>
+              </section>
+
+              <section className="dashboard-notes-section">
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <h2 className="font-display text-xl text-[#EFE5D2]">Lesson notes</h2>
+                  <span className="dashboard-muted-label">{generalNotes.length} saved</span>
+                </div>
+                {generalNotes.length ? generalNotes.map(([key, note]) => {
+                  const [scienceId, bookId, trackId, lessonNumber] = key.split(":");
+                  const book = bookById(sciences, scienceId ?? "", bookId ?? "");
+                  return (
+                    <article key={key} className="dashboard-note-card">
+                      <p className="dashboard-overline">{scienceLabel(sciences, scienceId ?? "")} · {book?.title ?? bookId} · {trackId}</p>
+                      <p className="font-body text-sm text-[#EFE5D2]/85 whitespace-pre-wrap mt-2">{note}</p>
+                      <span className="dashboard-note-meta">Lesson {lessonNumber}</span>
+                    </article>
+                  );
+                }) : <p className="dashboard-empty-state">Your general lesson notes will appear here.</p>}
+              </section>
+
+              <section className="dashboard-notes-section">
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <h2 className="font-display text-xl text-[#EFE5D2]">Pinned lecture moments</h2>
+                  <span className="dashboard-muted-label">{timestampedNotes.length} saved</span>
+                </div>
+                {timestampedNotes.length ? timestampedNotes.map(({ key, note }) => (
+                  <article key={note.id} className="dashboard-note-card">
+                    <p className="dashboard-overline">{key}</p>
+                    <p className="font-body text-sm text-[#EFE5D2]/85 mt-2">{note.text}</p>
+                    <span className="dashboard-note-meta">{note.formattedTime ?? "Lecture timestamp not set"}</span>
+                  </article>
+                )) : <p className="dashboard-empty-state">Pinned notes linked to lecture timestamps will appear here.</p>}
+              </section>
+
+              <section className="dashboard-notes-section">
+                <div className="flex items-center justify-between gap-3 mb-3">
+                  <h2 className="font-display text-xl text-[#EFE5D2]">PDF annotations</h2>
+                  <span className="dashboard-muted-label">{pdfAnnotationsCount} marks</span>
+                </div>
+                {pdfAnnotationGroups.length ? pdfAnnotationGroups.map(({ filename, annotations }) => (
+                  <article key={filename} className="dashboard-note-card">
+                    <p className="font-body text-sm text-[#EFE5D2] break-all">{filename}</p>
+                    <span className="dashboard-note-meta">{annotations.length} annotation{annotations.length === 1 ? "" : "s"}</span>
+                  </article>
+                )) : <p className="dashboard-empty-state">Highlights, underlines, and PDF comments will appear here.</p>}
+              </section>
+            </div>
+          )}
+
+          {section === "settings" && (
+            <div className="dashboard-content max-w-3xl space-y-4">
+              <article className="dashboard-settings-card">
+                <p className="dashboard-overline">Storage</p>
+                <h2 className="font-display text-xl text-[#EFE5D2] mt-2">This browser</h2>
+                <p className="font-body text-sm text-[#EFE5D2]/65 mt-2 leading-relaxed">
+                  Study progress, notes, lecture timestamps, and PDF annotations are saved to this browser's local storage. They are not currently synced to a remote account.
+                </p>
+                <div className="dashboard-settings-row"><span>Storage key</span><code>alBasirah_state_v4</code></div>
+                <div className="dashboard-settings-row"><span>Current schema</span><strong>Version 4</strong></div>
+                <div className="dashboard-settings-row"><span>Populated curriculum lessons</span><strong>{totalCurriculumLessons}</strong></div>
+              </article>
+              <article className="dashboard-settings-card">
+                <p className="dashboard-overline">Language availability</p>
+                <h2 className="font-display text-xl text-[#EFE5D2] mt-2">Book-specific languages</h2>
+                <p className="font-body text-sm text-[#EFE5D2]/65 mt-2 leading-relaxed">
+                  Each book exposes only the languages that have a PDF and at least one teacher track in its curriculum data. The Study View hides the language selector when only one language is available.
+                </p>
+              </article>
+            </div>
+          )}
+        </main>
       </div>
     </div>
   );

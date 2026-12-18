@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { AqidahView } from "@/components/AqidahView";
 import { GlobalDashboard } from "@/components/GlobalDashboard";
@@ -683,6 +683,7 @@ function Index() {
   const [scienceFilter, setScienceFilter] = useState<"all" | ScienceType>("all");
   const [showAqidah, setShowAqidah] = useState(false);
   const [resumeAqidahBoard, setResumeAqidahBoard] = useState(false);
+  const [activeScienceId, setActiveScienceId] = useState("aqidah");
   const [showDashboard, setShowDashboard] = useState(false);
   // Per-spine: active stage index (0-3)
   const [activeStages, setActiveStages] = useState<Record<string, number>>(() => {
@@ -766,6 +767,7 @@ function Index() {
     <>
       {showAqidah && (
         <AqidahView
+          scienceId={activeScienceId}
           initialOpenStudyBoard={resumeAqidahBoard}
           onBack={() => {
             setShowAqidah(false);
@@ -782,9 +784,10 @@ function Index() {
       {showDashboard && (
         <GlobalDashboard
           onClose={() => setShowDashboard(false)}
-          onResume={() => {
+          onOpenScience={(scienceId, resume = false) => {
             setShowDashboard(false);
-            setResumeAqidahBoard(true);
+            setActiveScienceId(scienceId);
+            setResumeAqidahBoard(resume);
             setShowAqidah(true);
           }}
         />
@@ -835,6 +838,9 @@ function Index() {
                 A structured passage through the sciences that have carried knowledge across
                 generations.
               </p>
+              <button onClick={() => setShowDashboard(true)} className="dashboard-hero-button">
+                <BookOpen size={14} /> Open Study Dashboard <ArrowRight size={14} />
+              </button>
             </div>
 
             <div className="preview-card" aria-live="polite" aria-label="Selected volume preview">
@@ -843,12 +849,6 @@ function Index() {
                   {activeSpine.number} <i>/</i> 07
                 </span>
                 <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => setShowDashboard(true)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-[#C28D39]/45 bg-[#710912]/80 hover:bg-[#710912] text-[#EFE5D2] font-body text-[10px] uppercase tracking-[0.12em] transition-colors cursor-pointer"
-                  >
-                    Dashboard
-                  </button>
                   <span className="status-dot" aria-hidden="true" />
                 </div>
               </div>
