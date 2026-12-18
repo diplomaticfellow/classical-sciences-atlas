@@ -80,7 +80,7 @@ export function PDFPageCanvas({
   const [editText, setEditText] = useState("");
   const [resizeStart, setResizeStart] = useState<ResizeStart | null>(null);
   const [resizePreview, setResizePreview] = useState<{ id: string; w: number; h: number } | null>(null);
-  const [moveStart, setMoveStart] = useState<{ id: string; clientX: number; clientY: number; x: number; y: number } | null>(null);
+  const [moveStart, setMoveStart] = useState<{ id: string; clientX: number; clientY: number; x: number; y: number; w: number; h: number } | null>(null);
   const [movePreview, setMovePreview] = useState<{ id: string; x: number; y: number } | null>(null);
 
   const targetCssWidth = Math.max(220, (containerWidth > 0 ? containerWidth - 24 : 360) * zoom);
@@ -204,8 +204,8 @@ export function PDFPageCanvas({
       if (!rect || rect.width <= 0 || rect.height <= 0) return;
       setMovePreview({
         id: moveStart.id,
-        x: Math.max(0, Math.min(0.92, moveStart.x + (event.clientX - moveStart.clientX) / rect.width)),
-        y: Math.max(0, Math.min(0.95, moveStart.y + (event.clientY - moveStart.clientY) / rect.height)),
+        x: Math.max(0, Math.min(1 - moveStart.w, moveStart.x + (event.clientX - moveStart.clientX) / rect.width)),
+        y: Math.max(0, Math.min(1 - moveStart.h, moveStart.y + (event.clientY - moveStart.clientY) / rect.height)),
       });
       return;
     }
@@ -366,7 +366,7 @@ export function PDFPageCanvas({
     event.stopPropagation();
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer capture fallback */ }
     setSelectedTextId(item.id);
-    setMoveStart({ id: item.id, clientX: event.clientX, clientY: event.clientY, x: item.x, y: item.y });
+    setMoveStart({ id: item.id, clientX: event.clientX, clientY: event.clientY, x: item.x, y: item.y, w: item.w, h: item.h });
     setMovePreview({ id: item.id, x: item.x, y: item.y });
   };
 
