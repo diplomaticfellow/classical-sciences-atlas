@@ -4,7 +4,7 @@ import { StudyBoard2 } from "./StudyBoard2";
 import { useStudyState } from "@/hooks/useStudyState3";
 import { getScienceById, type BookData } from "@/data/curriculum";
 
-interface AqidahViewProps {
+interface ScienceViewProps {
   scienceId?: string;
   initialBookId?: string;
   onBack: () => void;
@@ -18,7 +18,7 @@ export function ScienceView({
   onBack,
   onDashboard,
   initialOpenStudyBoard = false,
-}: AqidahViewProps) {
+}: ScienceViewProps) {
   const { state, isLoaded, getCompletedCount, setActiveStage } = useStudyState();
   const science = useMemo(() => getScienceById(scienceId), [scienceId]);
   const books = useMemo(() => science?.books ?? [], [science]);
