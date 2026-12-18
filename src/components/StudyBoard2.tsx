@@ -283,7 +283,7 @@ export function StudyBoard2({
     handleSeekTimestamp(seconds, true);
   };
 
-  const notesNode = (
+  const notesNode = currentLesson ? (
     <NotesPanel
       playerId={activePlayerId}
       playerStatus={playerStatus}
@@ -292,23 +292,19 @@ export function StudyBoard2({
       timestampedNotes={timestampedNotes}
       onNoteChange={(text) => {
         setNoteText(text);
-        if (currentLesson) saveGeneralNote(completionKey, text);
+        saveGeneralNote(completionKey, text);
       }}
-      onAddTimestampedNote={(text, seconds, formatted) => {
-        if (currentLesson) {
-          addTimestampedNote(completionKey, text, seconds, formatted);
-        }
-      }}
-      onUpdateTimestampedNote={(noteId, updates) => {
-        if (currentLesson) updateTimestampedNote(completionKey, noteId, updates);
-      }}
-      onDeleteTimestampedNote={(noteId) => {
-        if (currentLesson) deleteTimestampedNote(completionKey, noteId);
-      }}
+      onAddTimestampedNote={(text, seconds, formatted) => addTimestampedNote(completionKey, text, seconds, formatted)}
+      onUpdateTimestampedNote={(noteId, updates) => updateTimestampedNote(completionKey, noteId, updates)}
+      onDeleteTimestampedNote={(noteId) => deleteTimestampedNote(completionKey, noteId)}
       onSeekTimestamp={handleSeekTimestamp}
       onMinimize={() => setNotesCollapsed(true)}
       compact={false}
     />
+  ) : (
+    <div className="border border-dashed border-[#362822] bg-[#14100E] p-5 text-xs leading-relaxed text-[#EFE5D2]/55">
+      Lecture notes and timestamps will appear here once a lecture track is added. You can still annotate the PDF or create standalone notes in My Study Archive.
+    </div>
   );
 
   const pdfNode = activePdf ? (
