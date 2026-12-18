@@ -1,9 +1,9 @@
-import stage1AqidahRaw from "./stage1-aqidah-v2.json";
+import curriculumRaw from "./curriculum.json";
 
 export interface PDFSource {
   filename?: string;
-  viewUrl: string;
-  previewUrl: string;
+  viewUrl?: string;
+  previewUrl?: string;
   label?: string;
 }
 
@@ -26,7 +26,7 @@ export interface Track {
 }
 
 export interface BookLanguageData {
-  pdf: PDFSource;
+  pdf?: PDFSource;
   tracks: Track[];
 }
 
@@ -34,6 +34,11 @@ export interface BookData {
   id: string;
   science: string;
   stage: number;
+  subScienceId?: string;
+  author?: string;
+  tags?: string[];
+  description?: string;
+  sourceUrl?: string;
   title: string;
   arabicTitle: string;
   subtitle: string;
@@ -47,6 +52,7 @@ export interface ScienceData {
   arabicTitle: string;
   description?: string;
   books: BookData[];
+  subSciences?: { id: string; title: string; arabicTitle?: string }[];
 }
 
 export interface CurriculumDataset {
@@ -64,17 +70,12 @@ export const SCIENCE_CATALOGUE: Omit<ScienceData, "books">[] = [
   { id: "arabic_language", title: "Arabic Language", arabicTitle: "اللُّغَة العَرَبِيَّة", description: "Arabic grammar, morphology, and language foundations." },
 ];
 
-export const stage1AqidahData = stage1AqidahRaw as CurriculumDataset;
+export const curriculumData = curriculumRaw as CurriculumDataset;
+/** Backwards-compatible alias for existing imports. */
+export const stage1AqidahData = curriculumData;
 
 export function getCurriculumSciences(): ScienceData[] {
-  const populated = new Map(stage1AqidahData.sciences.map((science) => [science.id, science]));
-  const catalogueIds = new Set(SCIENCE_CATALOGUE.map((science) => science.id));
-  const catalogue = SCIENCE_CATALOGUE.map((science) => ({
-    ...science,
-    books: populated.get(science.id)?.books ?? [],
-  }));
-  const additional = stage1AqidahData.sciences.filter((science) => !catalogueIds.has(science.id));
-  return [...catalogue, ...additional];
+  return curriculumData.sciences;
 }
 
 export function getScienceById(scienceId: string): ScienceData | undefined {
@@ -113,7 +114,7 @@ export function getPdfFilename(pdf: PDFSource): string {
   // The stored filename must describe the actual asset being rendered.
   // Prefer the URL basename so a renamed/replaced public PDF cannot leave
   // the viewer label or annotation storage key pointing at an obsolete file.
-  const raw = pdf.previewUrl || pdf.viewUrl;
+  const raw = pdf.previewUrl || pdf.viewUrl || pdf.filename || "document.pdf";
   const clean = raw.split("#")[0]?.split("?")[0] ?? raw;
   const segment = clean.split("/").filter(Boolean).pop();
   return segment ? decodeURIComponent(segment) : pdf.filename ?? "document.pdf";
