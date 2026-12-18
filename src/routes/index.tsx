@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, BookOpen } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import { AqidahView } from "@/components/AqidahView";
 import { GlobalDashboard } from "@/components/GlobalDashboard";
+import { getCurriculumSciences } from "@/data/curriculum";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -644,6 +645,23 @@ const spines: Spine[] = [
   },
 ];
 
+// Sciences added to curriculum.json automatically appear in the landing library.
+const configuredScienceIds = new Set(spines.map((spine) => spine.id));
+const additionalSpines: Spine[] = getCurriculumSciences()
+  .filter((science) => !configuredScienceIds.has(science.id))
+  .map((science, index) => ({
+    id: science.id,
+    number: String(spines.length + index + 1).padStart(2, "0"),
+    arabic: science.arabicTitle,
+    roman: science.title,
+    english: science.description ?? "Classical science curriculum",
+    description: science.description ?? "A structured path through the books and explanations of this science.",
+    scienceType: "aliyyah",
+    subtopics: science.subSciences?.map((sub) => ({ id: sub.id, label: sub.title })),
+    stages: { all: [] },
+  }));
+const allSpines = [...spines, ...additionalSpines];
+
 // ─── Book colors (7 spines) ───────────────────────────────────────────────────
 
 const spineColors = [
@@ -707,8 +725,8 @@ function Index() {
 
   const touchPreview = useRef(false);
 
-  const activeSpine = spines.find((s) => s.id === activeId) ?? spines[0]!;
-  const openedSpine = spines.find((s) => s.id === openedId);
+  const activeSpine = allSpines.find((s) => s.id === activeId) ?? allSpines[0]!;
+  const openedSpine = allSpines.find((s) => s.id === openedId);
 
   // Persist progress
   useEffect(() => {
@@ -760,7 +778,7 @@ function Index() {
     });
   };
 
-  const filteredSpines = spines.filter(
+  const filteredSpines = allSpines.filter(
     (s) => scienceFilter === "all" || s.scienceType === scienceFilter,
   );
 
@@ -851,7 +869,7 @@ function Index() {
             <div className="preview-card" aria-live="polite" aria-label="Selected volume preview">
               <div className="preview-card__header">
                 <span className="preview-card__number">
-                  {activeSpine.number} <i>/</i> 07
+                  {activeSpine.number} <i>/</i> {String(allSpines.length).padStart(2, "0")}
                 </span>
                 <div className="flex items-center gap-3">
                   <span className="status-dot" aria-hidden="true" />
@@ -912,7 +930,7 @@ function Index() {
 
                 <div className="book-pile" role="list" aria-label="Seven classical sciences">
                   {filteredSpines.map((spine, idx) => {
-                    const globalIdx = spines.indexOf(spine);
+                    const globalIdx = allSpines.indexOf(spine);
                     return (
                       <button
                         key={spine.id}
@@ -1091,7 +1109,7 @@ function StudyView({
             <ArrowLeft size={14} strokeWidth={1.5} aria-hidden="true" /> Back
           </button>
           <span>
-            {spine.number} <i>·</i> 07
+            {spine.number} <i>·</i> {String(allSpines.length).padStart(2, "0")}
           </span>
         </div>
 
