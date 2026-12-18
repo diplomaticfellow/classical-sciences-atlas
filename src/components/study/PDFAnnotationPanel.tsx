@@ -85,7 +85,7 @@ export function PDFAnnotationPanel({
   const pdfUrl = activePdf.previewUrl || activePdf.viewUrl;
   const pdfFilename = getPdfFilename(activePdf);
 
-  const [activeTool, setActiveTool] = useState<PDFToolMode>("read");
+  const [activeTool, setActiveTool] = useState<PDFToolMode>("select");
   const [activeColor, setActiveColor] = useState<string>("#9A641F");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [numPages, setNumPages] = useState<number>(0);
@@ -293,7 +293,7 @@ export function PDFAnnotationPanel({
         <div className="flex items-center gap-1" role="toolbar" aria-label="PDF annotation tools">
           {(
             [
-              { id: "read", label: "READ", Icon: MousePointer },
+              { id: "select", label: "SELECT", Icon: MousePointer },
               { id: "highlight", label: "HIGHLIGHT", Icon: Highlighter },
               { id: "underline", label: "UNDERLINE", Icon: Underline },
               { id: "text", label: "TEXT BOX", Icon: Type },

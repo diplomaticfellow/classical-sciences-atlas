@@ -8,7 +8,7 @@ import type {
 } from "@/hooks/useStudyState3";
 import { formatTimestamp } from "@/utils/youtubePlayer";
 
-export type PDFToolMode = "read" | "highlight" | "underline" | "text";
+export type PDFToolMode = "select" | "highlight" | "underline" | "text";
 
 interface PDFPageCanvasProps {
   pdfDoc: PDFDocumentProxy;
@@ -80,6 +80,8 @@ export function PDFPageCanvas({
   const [editText, setEditText] = useState("");
   const [resizeStart, setResizeStart] = useState<ResizeStart | null>(null);
   const [resizePreview, setResizePreview] = useState<{ id: string; w: number; h: number } | null>(null);
+  const [moveStart, setMoveStart] = useState<{ id: string; clientX: number; clientY: number; x: number; y: number; w: number; h: number } | null>(null);
+  const [movePreview, setMovePreview] = useState<{ id: string; x: number; y: number } | null>(null);
 
   const targetCssWidth = Math.max(220, (containerWidth > 0 ? containerWidth - 24 : 360) * zoom);
   const cssWidth = targetCssWidth;
@@ -179,7 +181,7 @@ export function PDFPageCanvas({
   };
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (activeTool === "read") return;
+    if (activeTool === "select") return;
     if ((event.target as HTMLElement).closest("[data-annot-ui]")) return;
 
     const point = getRelativeCoords(event.clientX, event.clientY);
@@ -197,17 +199,21 @@ export function PDFPageCanvas({
   };
 
   const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (moveStart) {
+      const rect = overlayRef.current?.getBoundingClientRect();
+      if (!rect || rect.width <= 0 || rect.height <= 0) return;
+      setMovePreview({
+        id: moveStart.id,
+        x: Math.max(0, Math.min(1 - moveStart.w, moveStart.x + (event.clientX - moveStart.clientX) / rect.width)),
+        y: Math.max(0, Math.min(1 - moveStart.h, moveStart.y + (event.clientY - moveStart.clientY) / rect.height)),
+      });
+      return;
+    }
     if (resizeStart) {
       const rect = overlayRef.current?.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0) return;
-      const w = Math.max(
-        0.12,
-        Math.min(resizeStart.maxWidth, resizeStart.width + (event.clientX - resizeStart.clientX) / rect.width),
-      );
-      const h = Math.max(
-        0.06,
-        Math.min(resizeStart.maxHeight, resizeStart.height + (event.clientY - resizeStart.clientY) / rect.height),
-      );
+      const w = Math.max(0.12, Math.min(resizeStart.maxWidth, resizeStart.width + (event.clientX - resizeStart.clientX) / rect.width));
+      const h = Math.max(0.06, Math.min(resizeStart.maxHeight, resizeStart.height + (event.clientY - resizeStart.clientY) / rect.height));
       setResizePreview({ id: resizeStart.id, w, h });
       return;
     }
@@ -216,6 +222,17 @@ export function PDFPageCanvas({
   };
 
   const handlePointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (moveStart) {
+      const rect = overlayRef.current?.getBoundingClientRect();
+      if (rect && rect.width > 0 && rect.height > 0) {
+        const x = Math.max(0, Math.min(0.92, moveStart.x + (event.clientX - moveStart.clientX) / rect.width));
+        const y = Math.max(0, Math.min(0.95, moveStart.y + (event.clientY - moveStart.clientY) / rect.height));
+        onUpdateText(moveStart.id, { x, y });
+      }
+      setMoveStart(null);
+      setMovePreview(null);
+      return;
+    }
     if (resizeStart) {
       const rect = overlayRef.current?.getBoundingClientRect();
       let w = resizeStart.width;
@@ -343,6 +360,16 @@ export function PDFPageCanvas({
   const highlights = annotations.filter((item) => item.type === "highlight");
   const underlines = annotations.filter((item) => item.type === "underline");
 
+  const startMove = (event: React.PointerEvent<HTMLDivElement>, item: PDFTextAnnotation) => {
+    if (activeTool !== "select" || editingTextId === item.id || (event.target as HTMLElement).closest("[data-annot-control]")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer capture fallback */ }
+    setSelectedTextId(item.id);
+    setMoveStart({ id: item.id, clientX: event.clientX, clientY: event.clientY, x: item.x, y: item.y, w: item.w, h: item.h });
+    setMovePreview({ id: item.id, x: item.x, y: item.y });
+  };
+
   const startResize = (event: React.PointerEvent<HTMLButtonElement>, item: PDFTextAnnotation) => {
     event.preventDefault();
     event.stopPropagation();
@@ -404,11 +431,13 @@ export function PDFPageCanvas({
           setDragCurrent(null);
           setResizeStart(null);
           setResizePreview(null);
+          setMoveStart(null);
+          setMovePreview(null);
         }}
-        style={{ touchAction: activeTool === "read" ? "auto" : "none" }}
+        style={{ touchAction: activeTool === "select" ? "auto" : "none" }}
         className={`absolute inset-0 ${
-          activeTool === "read" ? "pointer-events-none" : "pointer-events-auto"
-        } ${activeTool === "text" ? "cursor-crosshair" : activeTool === "read" ? "" : "cursor-crosshair"}`}
+          "pointer-events-auto"
+        } ${activeTool === "select" ? "cursor-default" : "cursor-crosshair"}`}
       >
         {highlights.map((item) => (
           <div
@@ -486,14 +515,16 @@ export function PDFPageCanvas({
           const selected = selectedTextId === item.id;
           const editing = editingTextId === item.id;
           const preview = resizePreview?.id === item.id ? resizePreview : null;
+          const moved = movePreview?.id === item.id ? movePreview : null;
           return (
             <div
               key={item.id}
               data-annot-ui
+              onPointerDown={(event) => startMove(event, item)}
               onClick={() => setSelectedTextId(item.id)}
               style={{
-                left: `${item.x * 100}%`,
-                top: `${item.y * 100}%`,
+                left: `${(moved?.x ?? item.x) * 100}%`,
+                top: `${(moved?.y ?? item.y) * 100}%`,
                 width: `${(preview?.w ?? item.w) * 100}%`,
                 height: `${(preview?.h ?? item.h) * 100}%`,
                 border: `1.5px solid ${selected ? "#710912" : item.color}`,
@@ -501,7 +532,7 @@ export function PDFPageCanvas({
                 color: "#19130F",
                 fontSize: `${item.fontSize ?? 11}px`,
               }}
-              className={`absolute z-10 flex flex-col overflow-hidden shadow-sm pointer-events-auto ${
+              className={`absolute z-10 flex flex-col overflow-hidden shadow-sm pointer-events-auto ${activeTool === "select" ? "cursor-move" : ""} ${
                 selected ? "ring-1 ring-[#C28D39]" : ""
               }`}
             >
@@ -511,7 +542,7 @@ export function PDFPageCanvas({
                     ? `L${item.lessonNumber ?? currentLessonNumber} · ${item.lectureTimestampFormatted ?? formatTimestamp(item.lectureSeconds)}`
                     : "Study note"}
                 </span>
-                <div className="flex items-center gap-1" data-annot-ui>
+                <div className="flex items-center gap-1" data-annot-ui data-annot-control>
                   {item.lectureSeconds !== undefined && (
                     <button
                       type="button"
@@ -527,6 +558,11 @@ export function PDFPageCanvas({
                   )}
                   {selected && (
                     <>
+                      <div className="inline-flex items-center gap-0.5" data-annot-ui data-annot-control>
+                        <button type="button" onClick={(event) => { event.stopPropagation(); onUpdateText(item.id, { fontSize: Math.max(7, (item.fontSize ?? 11) - 1) }); }} className="px-1 text-[10px] text-[#362822] hover:text-[#710912] cursor-pointer" aria-label="Decrease text size" title="Decrease text size">A−</button>
+                        <span className="text-[8px] text-[#362822] tabular-nums">{item.fontSize ?? 11}px</span>
+                        <button type="button" onClick={(event) => { event.stopPropagation(); onUpdateText(item.id, { fontSize: Math.min(36, (item.fontSize ?? 11) + 1) }); }} className="px-1 text-[10px] text-[#362822] hover:text-[#710912] cursor-pointer" aria-label="Increase text size" title="Increase text size">A+</button>
+                      </div>
                       <button
                         type="button"
                         onClick={(event) => {
@@ -562,6 +598,7 @@ export function PDFPageCanvas({
                 <div className="flex-1 min-h-0 flex flex-col p-1">
                   <textarea
                     data-annot-ui
+                    data-annot-control
                     value={editText}
                     onChange={(event) => setEditText(event.target.value)}
                     className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] text-[11px] leading-snug outline-none ${/[\u0600-\u06FF]/.test(editText) ? "font-arabic" : "font-body"}`}
@@ -594,6 +631,7 @@ export function PDFPageCanvas({
                 <button
                   type="button"
                   data-annot-ui
+                  data-annot-control
                   onPointerDown={(event) => startResize(event, item)}
                   className="absolute right-0 bottom-0 w-3.5 h-3.5 border-l border-t border-[#710912] bg-[#C28D39] cursor-nwse-resize"
                   aria-label="Resize text box"
