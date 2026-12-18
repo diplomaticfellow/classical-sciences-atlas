@@ -6,6 +6,7 @@ import { getScienceById, type BookData } from "@/data/curriculum";
 
 interface AqidahViewProps {
   scienceId?: string;
+  initialBookId?: string;
   onBack: () => void;
   onDashboard: () => void;
   initialOpenStudyBoard?: boolean;
@@ -13,6 +14,7 @@ interface AqidahViewProps {
 
 export function AqidahView({
   scienceId = "aqidah",
+  initialBookId,
   onBack,
   onDashboard,
   initialOpenStudyBoard = false,
@@ -30,8 +32,8 @@ export function AqidahView({
     resumeResolvedRef.current = true;
     const lastBook =
       state.lastPosition?.scienceId === scienceId ? state.lastPosition.bookId : undefined;
-    setSelectedBookId(lastBook ?? books[0]?.id ?? null);
-  }, [initialOpenStudyBoard, isLoaded, state.lastPosition, books, scienceId]);
+    setSelectedBookId(lastBook ?? initialBookId ?? books[0]?.id ?? null);
+  }, [initialOpenStudyBoard, isLoaded, state.lastPosition, books, scienceId, initialBookId]);
 
   const activeStage = state.activeStage[scienceId] ?? 1;
 
@@ -57,6 +59,9 @@ export function AqidahView({
   const selectedBook: BookData | undefined = selectedBookId
     ? books.find((book) => book.id === selectedBookId)
     : undefined;
+  const visibleBooks = initialBookId
+    ? books.filter((book) => book.id === initialBookId)
+    : books;
 
   if (selectedBook) {
     return (
@@ -133,9 +138,9 @@ export function AqidahView({
               <p className="font-body text-xs text-[#EFE5D2]/70">{stageMeta.subtitle}</p>
             </div>
 
-            {books.filter((book) => book.stage === activeStage).length > 0 ? (
+            {visibleBooks.filter((book) => book.stage === activeStage).length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {books.filter((book) => book.stage === activeStage).map((book) => {
+                {visibleBooks.filter((book) => book.stage === activeStage).map((book) => {
                   const languageEntries = Object.entries(book.languages);
                   const teacherCount = languageEntries.reduce((sum, [, data]) => sum + (data?.tracks.length ?? 0), 0);
                   return (

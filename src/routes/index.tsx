@@ -684,6 +684,7 @@ function Index() {
   const [showAqidah, setShowAqidah] = useState(false);
   const [resumeAqidahBoard, setResumeAqidahBoard] = useState(false);
   const [activeScienceId, setActiveScienceId] = useState("aqidah");
+  const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [showDashboard, setShowDashboard] = useState(false);
   // Per-spine: active stage index (0-3)
   const [activeStages, setActiveStages] = useState<Record<string, number>>(() => {
@@ -768,14 +769,17 @@ function Index() {
       {showAqidah && (
         <AqidahView
           scienceId={activeScienceId}
+          initialBookId={activeBookId ?? undefined}
           initialOpenStudyBoard={resumeAqidahBoard}
           onBack={() => {
             setShowAqidah(false);
             setResumeAqidahBoard(false);
+            setActiveBookId(null);
           }}
           onDashboard={() => {
             setShowAqidah(false);
             setResumeAqidahBoard(false);
+            setActiveBookId(null);
             setShowDashboard(true);
           }}
         />
@@ -784,9 +788,10 @@ function Index() {
       {showDashboard && (
         <GlobalDashboard
           onClose={() => setShowDashboard(false)}
-          onOpenScience={(scienceId, resume = false) => {
+          onOpenScience={(scienceId, resume = false, bookId) => {
             setShowDashboard(false);
             setActiveScienceId(scienceId);
+            setActiveBookId(bookId ?? null);
             setResumeAqidahBoard(resume);
             setShowAqidah(true);
           }}
@@ -862,6 +867,7 @@ function Index() {
                 onClick={() => {
                   if (activeSpine.id === "aqidah") {
                     setActiveScienceId("aqidah");
+                    setActiveBookId(null);
                     setResumeAqidahBoard(false);
                     setShowAqidah(true);
                   } else {

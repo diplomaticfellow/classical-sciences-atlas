@@ -26,7 +26,7 @@ type DashboardSection = "dashboard" | "notes" | "subjects" | "settings";
 
 interface GlobalDashboardProps {
   onClose: () => void;
-  onOpenScience: (scienceId: string, resume?: boolean) => void;
+  onOpenScience: (scienceId: string, resume?: boolean, bookId?: string) => void;
 }
 
 function countBookLessons(book: BookData): number {
@@ -181,7 +181,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
           </div>
         </div>
 
-        <button onClick={() => onOpenScience(science.id, false)} className="dashboard-open-button mt-5">
+        <button onClick={() => onOpenScience(science.id, false, book.id)} className="dashboard-open-button mt-5">
           Open Book Dashboard <ArrowRight size={14} />
         </button>
       </article>
@@ -291,7 +291,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
                   </div>
                 </div>
                 <button
-                  onClick={() => resumeScienceId && onOpenScience(resumeScienceId, true)}
+                  onClick={() => resumeScienceId && onOpenScience(resumeScienceId, true, lastBook?.id ?? defaultResume?.book.id)}
                   disabled={!resumeScienceId}
                   className="dashboard-resume-button shrink-0"
                 >
