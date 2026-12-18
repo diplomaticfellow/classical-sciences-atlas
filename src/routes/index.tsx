@@ -106,6 +106,18 @@ function Index() {
   const [activeScienceId, setActiveScienceId] = useState("aqidah");
   const [activeBookId, setActiveBookId] = useState<string | null>(null);
   const [showDashboard, setShowDashboard] = useState(false);
+  const [dashboardInitialSection, setDashboardInitialSection] = useState<"dashboard" | "archive">("dashboard");
+  useEffect(() => {
+    const onGlobalSearch = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setDashboardInitialSection("archive");
+        setShowDashboard(true);
+      }
+    };
+    window.addEventListener("keydown", onGlobalSearch);
+    return () => window.removeEventListener("keydown", onGlobalSearch);
+  }, []);
   // Per-spine: active stage index (0-3)
   const [activeStages, setActiveStages] = useState<Record<string, number>>(() => {
     try {
@@ -207,6 +219,7 @@ function Index() {
 
       {showDashboard && (
         <GlobalDashboard
+          initialSection={dashboardInitialSection}
           onClose={() => setShowDashboard(false)}
           onOpenScience={(scienceId, resume = false, bookId) => {
             setShowDashboard(false);
@@ -263,7 +276,7 @@ function Index() {
                 A structured passage through the sciences that have carried knowledge across
                 generations.
               </p>
-              <button onClick={() => setShowDashboard(true)} className="dashboard-hero-button">
+              <button onClick={() => { setDashboardInitialSection("dashboard"); setShowDashboard(true); }} className="dashboard-hero-button">
                 <BookOpen size={14} /> Open Study Dashboard <ArrowRight size={14} />
               </button>
             </div>
