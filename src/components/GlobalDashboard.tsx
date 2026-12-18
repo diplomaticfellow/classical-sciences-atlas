@@ -390,7 +390,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
                     <p className="font-body text-sm text-[#EFE5D2] break-all">{filename}</p>
                     <span className="dashboard-note-meta">{annotations.length} annotation{annotations.length === 1 ? "" : "s"}</span>
                   </article>
-                )) : <p className="dashboard-empty-state">Highlights, underlines, and PDF comments will appear here.</p>}
+                )) : <p className="dashboard-empty-state">Highlights, underlines, and page-positioned text boxes will appear here.</p>}
               </section>
             </div>
           )}

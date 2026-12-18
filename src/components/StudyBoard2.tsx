@@ -75,6 +75,7 @@ export function StudyBoard2({
   const [noteText, setNoteText] = useState("");
   const [playerStatus, setPlayerStatus] = useState<YouTubePlayerStatus>("loading");
   const [pendingSeek, setPendingSeek] = useState<PendingSeekRequest | null>(null);
+  const [notesCollapsed, setNotesCollapsed] = useState(false);
   const [activePdf, setActivePdf] = useState<PDFSource | null>(() => pdfs.en ?? pdfs.ar ?? null);
   const [teacherPdfPrompt, setTeacherPdfPrompt] = useState<{
     trackLabel: string;
@@ -314,6 +315,7 @@ export function StudyBoard2({
         if (currentLesson) deleteTimestampedNote(completionKey, noteId);
       }}
       onSeekTimestamp={handleSeekTimestamp}
+      onMinimize={() => setNotesCollapsed(true)}
       compact={false}
     />
   );
@@ -342,7 +344,8 @@ export function StudyBoard2({
       onUndoAnnotation={undoLastPDFAnnotationByFile}
       onClearAnnotations={clearPDFAnnotationsByFile}
       onJumpToLectureTimestamp={handleJumpFromPDFAnnotation}
-      minFrameHeight="66vh"
+      notesCollapsed={notesCollapsed}
+      onToggleNotes={() => setNotesCollapsed(false)}
     />
   );
 
@@ -369,9 +372,9 @@ export function StudyBoard2({
   );
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] flex flex-col study-view-root">
       {/* Header */}
-      <div className="border-b border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between gap-4">
+      <div className="border-b border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between gap-4 flex-shrink-0">
         <div className="flex items-center gap-4 min-w-0">
           <button
             onClick={onBack}
@@ -431,9 +434,9 @@ export function StudyBoard2({
       </div>
 
       {/* Main Content — 3-Column: Video+Lessons | PDF | Personal Notes */}
-      <div className="flex-1 overflow-hidden bg-[#0D0D0D]">
-        <div className="h-full flex gap-4 p-4">
-          <div className="flex flex-col gap-4 w-1/3 min-h-0">
+      <div className="study-view-main bg-[#0D0D0D]">
+        <div className="study-view-columns flex gap-4 p-4">
+          <div className="flex flex-col gap-4 study-view-column flex-1 min-w-0">
             {currentLesson && (
               <YouTubeLecturePlayer
                 playerId={basePlayerId}
@@ -448,14 +451,18 @@ export function StudyBoard2({
             {lessonsNode}
           </div>
 
-          <div className="flex flex-col gap-4 w-1/3 min-h-0">{pdfNode}</div>
+          <div className="flex flex-col gap-4 study-view-column min-w-0" style={{ flex: notesCollapsed ? "2 1 0%" : "1 1 0%" }}>{pdfNode}</div>
 
-          <div className="flex flex-col gap-4 w-1/3 min-h-0">{notesNode}</div>
+          {!notesCollapsed && (
+            <div className="flex flex-col gap-4 study-view-column flex-1 min-w-0">
+              {notesNode}
+            </div>
+          )}
         </div>
       </div>
 
       {/* Footer Navigation */}
-      <div className="border-t border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between">
+      <div className="border-t border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between flex-shrink-0">
         <button
           onClick={() => lessonIndex > 0 && handleLessonClick(lessonIndex - 1)}
           disabled={lessonIndex === 0}

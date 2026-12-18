@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock, Trash2, Pencil, Check, X, Play, Pause } from "lucide-react";
+import { Clock, Trash2, Pencil, Check, X, Play, Pause, PanelRightClose } from "lucide-react";
 import type { TimestampedNote } from "@/hooks/useStudyState3";
 import { capturePlaybackTime, formatTimestamp, tryParseTimestamp } from "@/utils/youtubePlayer";
 import type { YouTubePlayerStatus } from "./YouTubeLecturePlayer";
@@ -15,6 +15,7 @@ interface NotesPanelProps {
   onUpdateTimestampedNote: (noteId: string, updates: Partial<TimestampedNote>) => void;
   onDeleteTimestampedNote: (noteId: string) => void;
   onSeekTimestamp: (seconds: number, shouldPause: boolean) => void;
+  onMinimize: () => void;
   compact?: boolean;
 }
 
@@ -29,6 +30,7 @@ export function NotesPanel({
   onUpdateTimestampedNote,
   onDeleteTimestampedNote,
   onSeekTimestamp,
+  onMinimize,
   compact = false,
 }: NotesPanelProps) {
   const [pinText, setPinText] = useState("");
@@ -104,20 +106,35 @@ export function NotesPanel({
 
   return (
     <div className="flex-1 flex flex-col bg-[#14100E] border border-[#362822] p-3.5 overflow-hidden min-h-0">
-      <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-[#362822]">
-        <h3 className="font-display text-sm text-[#C28D39] tracking-wide">Lecture Notes</h3>
-        <span className="font-body text-[10px] uppercase tracking-[0.12em] text-[#EFE5D2]/55">
-          {timestampedNotes.length} pinned
-        </span>
+      <div className="flex items-center justify-between mb-2.5 pb-2 border-b border-[#362822] flex-shrink-0">
+        <div>
+          <h3 className="font-display text-sm text-[#C28D39] tracking-wide">Personal Notes</h3>
+          <p className="font-body text-[10px] text-[#EFE5D2]/50 mt-0.5">
+            {timestampedNotes.length} timestamped passages
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onMinimize}
+          className="inline-flex items-center gap-1.5 px-2 py-1 border border-[#362822] hover:border-[#C28D39] text-[10px] font-body uppercase tracking-[0.08em] text-[#EFE5D2]/65 hover:text-[#C28D39] cursor-pointer"
+          aria-label="Minimize personal notes"
+          title="Minimize personal notes and expand the PDF"
+        >
+          <PanelRightClose size={12} />
+          <span>Minimize</span>
+        </button>
       </div>
 
       {/* Pinned Timestamped Notes */}
       {timestampedNotes.length > 0 && (
         <div
-          className={`mb-2.5 pb-2.5 border-b border-[#362822] overflow-y-auto editorial-scroll space-y-2 ${
-            compact ? "max-h-28 flex-shrink-0" : "max-h-44 flex-shrink-0"
+          className={`notes-timestamp-list mb-2.5 pb-2.5 border-b border-[#362822] overflow-y-auto editorial-scroll space-y-2 flex-shrink-0 ${
+            compact ? "max-h-[32%] min-h-[56px]" : "max-h-[38%] min-h-[72px]"
           }`}
         >
+          <p className="font-body text-[9px] uppercase tracking-[0.12em] text-[#C28D39]/80 pb-1">
+            Timestamped passages · scroll independently
+          </p>
           {timestampedNotes.map((note) => {
             const secs = note.seconds ?? note.timestamp;
             const timeLabel =
@@ -276,7 +293,7 @@ export function NotesPanel({
         value={noteText}
         onChange={(e) => onNoteChange(e.target.value)}
         placeholder="General lesson notes (auto-saved per teacher & lesson)..."
-        className="flex-1 min-h-[72px] bg-[#0D0D0D] text-[#EFE5D2] placeholder-[#EFE5D2]/35 px-3 py-2 border border-[#362822] resize-none text-xs font-body leading-relaxed focus:outline-none focus:border-[#C28D39] editorial-scroll"
+        className="flex-1 min-h-[88px] bg-[#0D0D0D] text-[#EFE5D2] placeholder-[#EFE5D2]/35 px-3 py-2 border border-[#362822] resize-none text-xs font-body leading-relaxed focus:outline-none focus:border-[#C28D39] editorial-scroll"
       />
     </div>
   );

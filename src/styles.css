@@ -1185,3 +1185,40 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   .dashboard-resume-card { align-items: stretch; flex-direction: column; }
   .dashboard-resume-button { width: 100%; }
 }
+
+
+/* Study View: whole-page fallback scrolling on short screens; PDF page scrolling stays local. */
+.study-view-root {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+}
+.study-view-main {
+  flex: 1 0 auto;
+  height: max(540px, calc(100vh - 156px));
+  min-height: max(540px, calc(100vh - 156px));
+  overflow: visible;
+}
+.study-view-columns {
+  height: 100%;
+  min-height: 100%;
+  align-items: stretch;
+}
+.study-view-column {
+  min-width: 0;
+  min-height: 0;
+}
+
+/* Timestamped lecture notes have a bounded viewport; free space belongs to general notes. */
+.notes-timestamp-list {
+  flex: 0 1 38%;
+  min-height: 72px;
+  max-height: 38%;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.notes-timestamp-list::-webkit-scrollbar { width: 6px; }
+.notes-timestamp-list::-webkit-scrollbar-thumb {
+  background: #5A4234;
+  border: 1px solid #362822;
+}

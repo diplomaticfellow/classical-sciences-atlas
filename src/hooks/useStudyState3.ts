@@ -21,7 +21,7 @@ export interface TimestampedNote {
   updatedAt: number;
 }
 
-export type PDFAnnotationType = 'highlight' | 'underline' | 'comment';
+export type PDFAnnotationType = 'highlight' | 'underline' | 'text';
 
 export interface PDFAnnotationMeta {
   id: string;
@@ -54,17 +54,22 @@ export interface PDFUnderlineAnnotation extends PDFAnnotationMeta {
   text?: string | undefined;
 }
 
-export interface PDFCommentAnnotation extends PDFAnnotationMeta {
-  type: 'comment';
+export interface PDFTextAnnotation extends PDFAnnotationMeta {
+  type: 'text';
+  /** Normalized page coordinates (0..1). */
   x: number;
   y: number;
+  w: number;
+  h: number;
+  /** PDF points / editor pixels at the base page scale. */
+  fontSize?: number | undefined;
   text: string;
 }
 
 export type PDFAnnotation =
   | PDFHighlightAnnotation
   | PDFUnderlineAnnotation
-  | PDFCommentAnnotation;
+  | PDFTextAnnotation;
 
 export type NewPDFAnnotationInput =
   | {
@@ -96,11 +101,14 @@ export type NewPDFAnnotationInput =
       lectureTimestampFormatted?: string | undefined;
     }
   | {
-      type: 'comment';
+      type: 'text';
       page: number;
       color: string;
       x: number;
       y: number;
+      w: number;
+      h: number;
+      fontSize?: number | undefined;
       text: string;
       lessonNumber?: number | undefined;
       lessonTitle?: string | undefined;
@@ -204,6 +212,39 @@ function migrateLegacyV3State(raw: LegacyStateV3): AlBasirahStateV4 {
   };
 }
 
+function normalizePDFAnnotations(value: unknown): Record<string, PDFAnnotation[]> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+
+  const normalized: Record<string, PDFAnnotation[]> = {};
+  for (const [filename, rawList] of Object.entries(value as Record<string, unknown>)) {
+    if (!Array.isArray(rawList)) continue;
+    normalized[filename] = rawList.flatMap((raw): PDFAnnotation[] => {
+      if (!raw || typeof raw !== "object") return [];
+      const item = raw as Record<string, unknown>;
+      // Preserve previously saved comment pins as page-positioned text boxes.
+      if (item.type === "comment" && typeof item.text === "string") {
+        const x = Math.max(0, Math.min(0.68, Number(item.x) || 0));
+        const y = Math.max(0, Math.min(0.82, Number(item.y) || 0));
+        return [{
+          ...(item as unknown as PDFAnnotationMeta),
+          type: "text",
+          x,
+          y,
+          w: Math.min(0.3, 1 - x),
+          h: Math.min(0.14, 1 - y),
+          fontSize: 11,
+          text: item.text,
+        }];
+      }
+      if (item.type === "highlight" || item.type === "underline" || item.type === "text") {
+        return [item as unknown as PDFAnnotation];
+      }
+      return [];
+    });
+  }
+  return normalized;
+}
+
 function readPersistedState(): AlBasirahStateV4 {
   if (typeof window === 'undefined' || !window.localStorage) {
     return DEFAULT_STATE;
@@ -220,7 +261,7 @@ function readPersistedState(): AlBasirahStateV4 {
         completedLessons: parsed.completedLessons ?? {},
         generalNotes: parsed.generalNotes ?? {},
         timestampedNotes: parsed.timestampedNotes ?? {},
-        pdfAnnotations: parsed.pdfAnnotations ?? {},
+        pdfAnnotations: normalizePDFAnnotations(parsed.pdfAnnotations),
         activeStage: parsed.activeStage ?? { aqidah: 1 },
       };
     }
@@ -449,6 +490,11 @@ export function useStudyState() {
       annotationId: string,
       updates: {
         text?: string;
+        x?: number;
+        y?: number;
+        w?: number;
+        h?: number;
+        fontSize?: number;
         color?: string;
         lessonNumber?: number | undefined;
         lessonTitle?: string | undefined;

@@ -148,7 +148,7 @@ describe("useStudyState3 normalized PDF annotations keyed by filename", () => {
     localStorage.clear();
   });
 
-  it("persists highlight, underline, and comment marks by PDF filename and supports undo & clear", () => {
+  it("persists highlight, underline, and text-box marks by PDF filename and supports undo & clear", () => {
     const { result } = renderHook(() => useStudyState());
     const filename = "Thalāthah Al-Uṣūl Wa Adillatuhā The Three Fundamentals and Its Proofs.pdf";
 
@@ -172,11 +172,14 @@ describe("useStudyState3 normalized PDF annotations keyed by filename", () => {
         y2: 0.35,
       });
       result.current.addPDFAnnotationByFile(filename, {
-        type: "comment",
+        type: "text",
         page: 2,
-        color: "#5E8C61",
-        x: 0.5,
-        y: 0.4,
+        color: "#70442B",
+        x: 0.42,
+        y: 0.32,
+        w: 0.3,
+        h: 0.16,
+        fontSize: 11,
         text: "Key proof from Surah Al-Asr",
       });
     });
@@ -208,8 +211,40 @@ describe("Aqeedah language PDF assets", () => {
   });
 });
 
+describe("legacy PDF comment migration", () => {
+  it("converts previously saved comment pins into editable text boxes", async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      v: 4,
+      pdfAnnotations: {
+        "legacy.pdf": [{
+          id: "old-comment",
+          type: "comment",
+          page: 1,
+          color: "#5E8C61",
+          x: 0.4,
+          y: 0.35,
+          text: "Old saved comment",
+          createdAt: 1,
+          updatedAt: 1,
+        }],
+      },
+    }));
+    const { result } = renderHook(() => useStudyState());
+    await waitFor(() => expect(result.current.isLoaded).toBe(true));
+    expect(result.current.getPDFAnnotationsByFile("legacy.pdf")[0]).toMatchObject({
+      id: "old-comment",
+      type: "text",
+      text: "Old saved comment",
+      x: 0.4,
+      y: 0.35,
+      w: 0.3,
+      h: 0.14,
+    });
+  });
+});
+
 describe("pdf-lib export (buildAnnotatedPdfBytes)", () => {
-  it("draws normalized highlights, underlines, and comments (including non-ASCII) into a valid PDF", async () => {
+  it("draws normalized highlights, underlines, and text boxes (including non-ASCII) into a valid PDF", async () => {
     const doc = await PDFDocument.create();
     doc.addPage([600, 800]);
     const rawBytes = await doc.save();
@@ -242,10 +277,13 @@ describe("pdf-lib export (buildAnnotatedPdfBytes)", () => {
       {
         id: "c1",
         page: 1,
-        type: "comment",
-        color: "#5E8C61",
+        type: "text",
+        color: "#70442B",
         x: 0.3,
         y: 0.5,
+        w: 0.35,
+        h: 0.18,
+        fontSize: 11,
         text: "Note with Arabic: الأصول الثلاثة",
         createdAt: 3,
         updatedAt: 3,
@@ -307,23 +345,32 @@ describe("StudyBoard2 pdfjs-dist canvas + YouTube integration", () => {
     fireEvent.click(screen.getByRole("button", { name: /3:05/ }));
     expect(mock.calls.seekTo).toContainEqual([185, true]);
 
-    // Place a comment pin on page 1 using PointerEvent on the page overlay
-    fireEvent.click(screen.getByRole("button", { name: "COMMENT" }));
+    // Draw and save a text box on page 1.
+    fireEvent.click(screen.getByRole("button", { name: "TEXT BOX" }));
     const overlay1 = screen.getByTestId("pdf-page-overlay-1");
     fireEvent.pointerDown(overlay1, { clientX: 120, clientY: 140, pointerId: 1 });
+    fireEvent.pointerUp(overlay1, { clientX: 240, clientY: 205, pointerId: 1 });
 
-    const commentBox = screen.getByPlaceholderText(/Write your note here/i);
-    fireEvent.change(commentBox, { target: { value: "Pinned comment on page 1" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/i }));
+    const linkLectureTime = screen.getByRole("checkbox");
+    fireEvent.click(linkLectureTime);
+    const textBoxInput = screen.getByPlaceholderText(/Write on the page/i);
+    fireEvent.change(textBoxInput, { target: { value: "Pinned text on page 1" } });
+    fireEvent.click(screen.getByRole("button", { name: /Save text/i }));
 
-    expect(screen.getByTitle("Pinned comment on page 1")).toBeInTheDocument();
+    expect(screen.getByText("Pinned text on page 1")).toBeInTheDocument();
     const storedAfterPin = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     expect(storedAfterPin.pdfAnnotations[enFilename]).toHaveLength(1);
+    expect(storedAfterPin.pdfAnnotations[enFilename][0]).toMatchObject({
+      type: "text",
+      text: "Pinned text on page 1",
+      lectureSeconds: 185,
+      lectureTimestampFormatted: "3:05",
+    });
 
-    // Move to Lesson 2 -> annotation remains locked on page 1 of the PDF
+    // Move to Lesson 2 -> text box remains locked on page 1 of the PDF
     fireEvent.click(screen.getByText(/L2 - Concise Explanation/));
     await waitFor(() => {
-      expect(screen.getByTitle("Pinned comment on page 1")).toBeInTheDocument();
+      expect(screen.getByText("Pinned text on page 1")).toBeInTheDocument();
     });
 
     // Switch to Dr. Saleh As-Saleh -> no crash

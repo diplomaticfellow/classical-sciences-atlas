@@ -25,7 +25,7 @@ function parseHexToRgb(hex: string): RGB {
 
 /**
  * Standard Helvetica uses WinAnsi encoding; sanitize unsupported glyphs
- * so non-Latin comments never throw during PDF serialization.
+ * only for the non-browser fallback. Browser exports rasterize text with Amiri.
  */
 function toWinAnsiSafe(text: string): string {
   const sanitized = text.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?").trim();
@@ -50,8 +50,96 @@ function wrapText(text: string, maxCharsPerLine: number): string[] {
   return lines.slice(0, 4);
 }
 
+async function textBoxPngBytes(
+  annotation: Extract<PDFAnnotation, { type: "text" }>,
+  width: number,
+  height: number,
+): Promise<Uint8Array | null> {
+  if (typeof document === "undefined") return null;
+
+  try {
+    if (document.fonts?.load) {
+      try {
+        await document.fonts.load(`${annotation.fontSize ?? 11}px "Amiri"`);
+      } catch {
+        // Keep going with the browser's Arabic-capable fallback font.
+      }
+    }
+    const scale = 3;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.ceil(width * scale));
+    canvas.height = Math.max(1, Math.ceil(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.scale(scale, scale);
+
+    const padding = 4;
+    const fontSize = Math.max(7, Math.min(18, annotation.fontSize ?? 11));
+    context.fillStyle = "rgba(239,229,210,0.97)";
+    context.fillRect(0, 0, width, height);
+    context.strokeStyle = annotation.color;
+    context.lineWidth = 1;
+    context.strokeRect(0.5, 0.5, Math.max(1, width - 1), Math.max(1, height - 1));
+
+    const hasArabic = /[\u0600-\u06FF]/.test(annotation.text);
+    const timestamp = annotation.lectureSeconds !== undefined
+      ? `L${annotation.lessonNumber ?? ""} · ${annotation.lectureTimestampFormatted ?? ""}`
+      : "";
+
+    if (timestamp) {
+      context.font = '7px "Amiri", "Segoe UI", serif';
+      context.fillStyle = "#710912";
+      context.textAlign = "left";
+      context.direction = "ltr";
+      context.fillText(timestamp, padding, padding + 1, Math.max(1, width - padding * 2));
+    }
+
+    context.font = `${fontSize}px "Amiri", "Segoe UI", serif`;
+    context.fillStyle = "#19130F";
+    context.direction = hasArabic ? "rtl" : "ltr";
+    context.textAlign = hasArabic ? "right" : "left";
+    const contentWidth = Math.max(1, width - padding * 2);
+    const words = annotation.text.split(/\s+/).filter(Boolean);
+    const lines: string[] = [];
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (line && context.measureText(candidate).width > contentWidth) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = candidate;
+      }
+    }
+    if (line) lines.push(line);
+
+    const lineHeight = fontSize * 1.35;
+    const top = padding + (timestamp ? 10 : 0);
+    const maxLines = Math.max(1, Math.floor((height - top - padding) / lineHeight));
+    lines.slice(0, maxLines).forEach((textLine, index) => {
+      context.fillText(
+        textLine,
+        hasArabic ? width - padding : padding,
+        top + index * lineHeight,
+        contentWidth,
+      );
+    });
+
+    const dataUrl = canvas.toDataURL("image/png");
+    const base64 = dataUrl.split(",")[1];
+    if (!base64) return null;
+    const binary = atob(base64);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+    return bytes;
+  } catch {
+    // Canvas is unavailable in non-browser test environments; use the PDF text fallback.
+    return null;
+  }
+}
+
 /**
- * Load raw PDF bytes with pdf-lib and draw all highlights, underlines, and comments
+ * Load raw PDF bytes with pdf-lib and draw highlights, underlines, and page-positioned text boxes
  * using flipped Y-axis coordinates (`pdfY = pageHeight - normY * pageHeight`).
  */
 export async function buildAnnotatedPdfBytes(
@@ -81,7 +169,7 @@ export async function buildAnnotatedPdfBytes(
         width: pdfW,
         height: pdfH,
         color,
-        opacity: 0.35,
+        opacity: 0.42,
       });
     } else if (annot.type === "underline") {
       const pdfX1 = annot.x1 * pageWidth;
@@ -96,48 +184,46 @@ export async function buildAnnotatedPdfBytes(
         color,
         opacity: 0.9,
       });
-    } else if (annot.type === "comment") {
-      const pinX = Math.max(10, Math.min(pageWidth - 10, annot.x * pageWidth));
-      const pinY = Math.max(10, Math.min(pageHeight - 10, pageHeight - annot.y * pageHeight));
+    } else if (annot.type === "text") {
+      const boxX = annot.x * pageWidth;
+      const boxWidth = Math.max(24, annot.w * pageWidth);
+      const boxHeight = Math.max(18, annot.h * pageHeight);
+      const boxY = Math.max(0, pageHeight - (annot.y + annot.h) * pageHeight);
+      const pngBytes = await textBoxPngBytes(annot, boxWidth, boxHeight);
 
-      page.drawCircle({
-        x: pinX,
-        y: pinY,
-        size: 6,
-        color,
-        borderColor: rgb(13 / 255, 13 / 255, 13 / 255),
-        borderWidth: 1,
-      });
-
-      const safeText = toWinAnsiSafe(annot.text);
-      const lines = wrapText(safeText, 30);
-      const fontSize = 8;
-      const lineHeight = 10;
-      const boxWidth = 148;
-      const boxHeight = Math.max(18, lines.length * lineHeight + 8);
-      const boxX = Math.min(pinX + 10, Math.max(8, pageWidth - boxWidth - 8));
-      const boxY = Math.max(8, Math.min(pinY - boxHeight / 2, pageHeight - boxHeight - 8));
-
-      page.drawRectangle({
-        x: boxX,
-        y: boxY,
-        width: boxWidth,
-        height: boxHeight,
-        color: rgb(239 / 255, 229 / 255, 210 / 255), // Parchment #EFE5D2
-        borderColor: color,
-        borderWidth: 1,
-        opacity: 0.94,
-      });
-
-      lines.forEach((line, idx) => {
-        page.drawText(line, {
-          x: boxX + 5,
-          y: boxY + boxHeight - 11 - idx * lineHeight,
-          size: fontSize,
-          font,
-          color: rgb(13 / 255, 13 / 255, 13 / 255),
+      if (pngBytes) {
+        const image = await pdfDoc.embedPng(pngBytes);
+        page.drawImage(image, {
+          x: boxX,
+          y: boxY,
+          width: boxWidth,
+          height: boxHeight,
         });
-      });
+      } else {
+        // Non-browser fallback used by tests and server-side export paths.
+        page.drawRectangle({
+          x: boxX,
+          y: boxY,
+          width: boxWidth,
+          height: boxHeight,
+          color: rgb(239 / 255, 229 / 255, 210 / 255),
+          borderColor: color,
+          borderWidth: 1,
+          opacity: 0.96,
+        });
+        const safeText = toWinAnsiSafe(annot.text);
+        const lines = wrapText(safeText, Math.max(8, Math.floor(boxWidth / 5))).slice(0, 8);
+        const lineHeight = Math.max(8, (annot.fontSize ?? 11) + 2);
+        lines.forEach((line, index) => {
+          page.drawText(line, {
+            x: boxX + 4,
+            y: boxY + boxHeight - lineHeight - 3 - index * lineHeight,
+            size: Math.max(6, Math.min(12, annot.fontSize ?? 11)),
+            font,
+            color: rgb(25 / 255, 19 / 255, 15 / 255),
+          });
+        });
+      }
     }
   }
 

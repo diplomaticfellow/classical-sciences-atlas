@@ -132,10 +132,13 @@ type PDFAnnotation =
   | {
       id: string;
       page: number;
-      type: 'comment';
+      type: 'text';
       color: string;
       x: number;
       y: number;
+      w: number;
+      h: number;
+      fontSize?: number;
       text: string;
       lessonNumber?: number;
       lectureSeconds?: number;
@@ -156,7 +159,7 @@ type PDFAnnotation =
    - `IntersectionObserver` on the scroll container updates `p. X / Total` automatically as the user scrolls and lazily renders off-screen canvases for large Arabic PDFs.
    - Pointer Events (`onPointerDown` / `onPointerMove` / `onPointerUp`) with `touch-action: none` in active drawing modes support mouse, trackpad, touch, and stylus; `READ` sets `pointer-events: none` on the overlay (keeping comment pins clickable).
 3. **Export (`src/utils/pdfExport.ts`):**
-   - `exportAnnotatedPdf()` fetches `/pdfs/<filename>.pdf`, loads it with `PDFDocument.load()` from `pdf-lib`, draws highlights (`page.drawRectangle` with `opacity: 0.35`), underlines (`page.drawLine`), and comments (`page.drawCircle` + Parchment note callout) with Y-axis flipped (`pdfY = pageHeight - normY * pageHeight`), and triggers download of `annotated-<filename>.pdf`.
+   - `exportAnnotatedPdf()` fetches `/pdfs/<filename>.pdf`, loads it with `PDFDocument.load()` from `pdf-lib`, draws highlights (`page.drawRectangle` with darkened colors and stronger opacity), underlines (`page.drawLine`), and text boxes (page-positioned Parchment boxes rasterized with the site's Amiri font so Arabic remains visible in exports) with Y-axis flipped (`pdfY = pageHeight - normY * pageHeight`), and triggers download of `annotated-<filename>.pdf`.
 
 ---
 
@@ -164,7 +167,7 @@ type PDFAnnotation =
 
 Implemented in `src/utils/youtubePlayer.ts` and `src/components/study/YouTubeLecturePlayer.tsx`:
 - Uses an unmanaged child DOM node inside `hostRef` so `YT.Player` replacing its host `<div>` with an `<iframe>` never causes React `removeChild` errors when switching lessons, languages, or teachers.
-- Supports real-time playback seconds capture (`capturePlaybackTime()`), predictable `seekToTime()`, cross-lesson jump from PDF comment timestamps, and a manual `MM:SS` fallback when the YouTube API is unavailable.
+- Supports real-time playback seconds capture (`capturePlaybackTime()`), predictable `seekToTime()`, cross-lesson jump from text-box lecture timestamps, and a manual `MM:SS` fallback when the YouTube API is unavailable.
 
 ---
 

@@ -3,8 +3,9 @@ import {
   ExternalLink,
   Highlighter,
   Underline,
-  MessageSquare,
   MousePointer,
+  Type,
+  PanelRightOpen,
   Undo2,
   Trash2,
   Download,
@@ -41,20 +42,22 @@ interface PDFAnnotationPanelProps {
   onUpdateAnnotation: (
     pdfFilename: string,
     annotationId: string,
-    updates: { text?: string }
+    updates: { text?: string; x?: number; y?: number; w?: number; h?: number; fontSize?: number }
   ) => void;
   onDeleteAnnotation: (pdfFilename: string, annotationId: string) => void;
   onUndoAnnotation: (pdfFilename: string) => void;
   onClearAnnotations: (pdfFilename: string) => void;
   onJumpToLectureTimestamp: (lessonNumber: number | undefined, seconds: number) => void;
+  notesCollapsed: boolean;
+  onToggleNotes: () => void;
   minFrameHeight?: string | undefined;
 }
 
 const HIGHLIGHT_COLORS = [
-  { id: "#C28D39", label: "Gold" },
-  { id: "#710912", label: "Crimson" },
-  { id: "#5E8C61", label: "Sage" },
-  { id: "#8F6543", label: "Umber" },
+  { id: "#9A641F", label: "Antique Gold" },
+  { id: "#590810", label: "Deep Crimson" },
+  { id: "#3F6D48", label: "Forest Sage" },
+  { id: "#70442B", label: "Dark Umber" },
 ] as const;
 
 export function PDFAnnotationPanel({
@@ -75,13 +78,15 @@ export function PDFAnnotationPanel({
   onUndoAnnotation,
   onClearAnnotations,
   onJumpToLectureTimestamp,
+  notesCollapsed,
+  onToggleNotes,
   minFrameHeight,
 }: PDFAnnotationPanelProps) {
   const pdfUrl = activePdf.previewUrl || activePdf.viewUrl;
   const pdfFilename = getPdfFilename(activePdf);
 
   const [activeTool, setActiveTool] = useState<PDFToolMode>("read");
-  const [activeColor, setActiveColor] = useState<string>("#C28D39");
+  const [activeColor, setActiveColor] = useState<string>("#9A641F");
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [numPages, setNumPages] = useState<number>(0);
   const [zoom, setZoom] = useState<number>(1);
@@ -94,13 +99,6 @@ export function PDFAnnotationPanel({
 
   const [containerWidth, setContainerWidth] = useState<number>(420);
   const [showMarksList, setShowMarksList] = useState<boolean>(false);
-  const [selectedCommentId, setSelectedCommentId] = useState<string | null>(null);
-  const [draftComment, setDraftComment] = useState<{
-    page: number;
-    x: number;
-    y: number;
-    color: string;
-  } | null>(null);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
@@ -141,8 +139,6 @@ export function PDFAnnotationPanel({
     setPdfDoc(null);
     setNumPages(0);
     setCurrentPage(1);
-    setSelectedCommentId(null);
-    setDraftComment(null);
 
     (async () => {
       try {
@@ -240,9 +236,13 @@ export function PDFAnnotationPanel({
   const scrollToPage = (targetPage: number) => {
     const clamped = Math.max(1, Math.min(numPages || 1, targetPage));
     setCurrentPage(clamped);
+    const root = scrollContainerRef.current;
     const el = pageRefs.current.get(clamped);
-    if (el && typeof el.scrollIntoView === "function") {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (root && el) {
+      // Scroll only the PDF pane. scrollIntoView() can also move the outer Study View.
+      const top = root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top;
+      if (typeof root.scrollTo === "function") root.scrollTo({ top, behavior: "smooth" });
+      else root.scrollTop = top;
     }
   };
 
@@ -289,24 +289,20 @@ export function PDFAnnotationPanel({
 
       {/* Annotation & Navigation Toolbar */}
       <div className="bg-[#14100E] border border-[#362822] px-2.5 py-1.5 flex items-center justify-between gap-2 flex-wrap flex-shrink-0">
-        {/* READ / HIGHLIGHT / UNDERLINE / COMMENT */}
+        {/* READ / HIGHLIGHT / UNDERLINE / TEXT BOX */}
         <div className="flex items-center gap-1" role="toolbar" aria-label="PDF annotation tools">
           {(
             [
               { id: "read", label: "READ", Icon: MousePointer },
               { id: "highlight", label: "HIGHLIGHT", Icon: Highlighter },
               { id: "underline", label: "UNDERLINE", Icon: Underline },
-              { id: "comment", label: "COMMENT", Icon: MessageSquare },
+              { id: "text", label: "TEXT BOX", Icon: Type },
             ] as const
           ).map(({ id, label, Icon }) => (
             <button
               key={id}
               type="button"
-              onClick={() => {
-                setActiveTool(id);
-                setSelectedCommentId(null);
-                setDraftComment(null);
-              }}
+              onClick={() => setActiveTool(id)}
               title={label}
               aria-label={label}
               className={`inline-flex items-center gap-1 px-2 py-1 text-[10px] font-body uppercase tracking-[0.08em] border transition-colors cursor-pointer ${
@@ -340,6 +336,17 @@ export function PDFAnnotationPanel({
 
         {/* Page Navigation, Zoom, Undo/Clear, Marks Drawer & Export Download */}
         <div className="flex items-center gap-1 flex-wrap">
+          {notesCollapsed && (
+            <button
+              type="button"
+              onClick={onToggleNotes}
+              className="inline-flex items-center gap-1 px-1.5 py-1 text-[10px] font-body uppercase tracking-[0.08em] border border-[#C28D39]/45 bg-[#710912] text-[#EFE5D2] cursor-pointer"
+              aria-label="Show personal notes"
+              title="Restore personal notes"
+            >
+              <PanelRightOpen size={11} /> Notes
+            </button>
+          )}
           {/* p. X / Total */}
           <div className="flex items-center border border-[#362822] bg-[#0D0D0D]">
             <button
@@ -471,7 +478,7 @@ export function PDFAnnotationPanel({
 
           {annotations.length === 0 ? (
             <p className="font-body text-[11px] text-[#EFE5D2]/55 py-2 text-center">
-              Select HIGHLIGHT, UNDERLINE, or COMMENT above to mark on any page.
+              Select HIGHLIGHT, UNDERLINE, or TEXT BOX above to mark on any page.
             </p>
           ) : (
             annotations.map((annot) => (
@@ -485,17 +492,17 @@ export function PDFAnnotationPanel({
                     type="button"
                     onClick={() => {
                       scrollToPage(annot.page);
-                      if (annot.type === "comment") setSelectedCommentId(annot.id);
+
                     }}
                     className="px-1.5 py-0.5 bg-[#362822] text-[#EFE5D2] text-[10px] font-body tabular-nums hover:text-[#C28D39] cursor-pointer flex-shrink-0"
                   >
                     p. {annot.page}
                   </button>
                   <span className="text-[10px] uppercase tracking-[0.08em] text-[#C28D39] font-body flex-shrink-0">
-                    {annot.type}
+                    {annot.type === "text" ? "TEXT" : annot.type}
                   </span>
                   <span className="font-body text-[#EFE5D2]/80 truncate">
-                    {annot.type === "comment" ? annot.text : ""}
+                    {annot.type === "text" ? annot.text : ""}
                   </span>
                   {annot.lectureSeconds !== undefined && (
                     <button
@@ -562,19 +569,12 @@ export function PDFAnnotationPanel({
               activeTool={activeTool}
               activeColor={activeColor}
               annotations={annotations.filter((a) => a.page === pageNum)}
-              selectedCommentId={selectedCommentId}
-              draftComment={draftComment}
               currentLessonNumber={currentLessonNumber}
               currentLessonTitle={currentLessonTitle}
               liveSeconds={liveSeconds}
               playerReady={playerStatus === "ready"}
-              onSelectComment={setSelectedCommentId}
-              onOpenCommentDraft={(page, x, y) =>
-                setDraftComment({ page, x, y, color: activeColor })
-              }
-              onCancelCommentDraft={() => setDraftComment(null)}
               onAddAnnotation={(input) => onAddAnnotation(pdfFilename, input)}
-              onUpdateComment={(id, text) => onUpdateAnnotation(pdfFilename, id, { text })}
+              onUpdateText={(id, updates) => onUpdateAnnotation(pdfFilename, id, updates)}
               onDeleteAnnotation={(id) => onDeleteAnnotation(pdfFilename, id)}
               onJumpToLectureTimestamp={onJumpToLectureTimestamp}
               registerPageElement={registerPageElement}
