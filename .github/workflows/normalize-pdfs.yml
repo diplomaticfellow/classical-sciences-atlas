@@ -33,6 +33,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes ghostscript qpdf
 
+      - name: Validate the normalization script
+        run: |
+          bash -n scripts/fix-pdfs.sh
+          scripts/fix-pdfs.sh --dry-run
+
       - name: Normalize and validate PDFs
         run: |
           chmod +x scripts/fix-pdfs.sh
