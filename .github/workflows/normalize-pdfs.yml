@@ -1,0 +1,61 @@
+name: Normalize PDFs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**/*.pdf"
+      - "scripts/fix-pdfs.sh"
+      - ".pdf-normalization-manifest"
+      - ".github/workflows/normalize-pdfs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pdf-normalization
+  cancel-in-progress: false
+
+jobs:
+  normalize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install PDF tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ghostscript qpdf
+
+      - name: Normalize and validate PDFs
+        run: |
+          chmod +x scripts/fix-pdfs.sh
+          scripts/fix-pdfs.sh --apply
+
+      - name: Open a pull request with validated PDFs
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: automation/normalized-pdfs
+          delete-branch: false
+          commit-message: "chore: normalize and linearize PDFs"
+          title: "chore: normalize and linearize PDFs"
+          body: |
+            This automated pull request contains PDFs normalized with Ghostscript
+            and linearized with qpdf.
+
+            Every replacement was written to a temporary file and validated with
+            a PDF signature check, `qpdf --check`, and
+            `qpdf --show-linearization` before being staged.
+
+            Original PDFs on `main` are not modified until this pull request is
+            reviewed and merged.
+          add-paths: |
+            public/**/*.pdf
+            .pdf-normalization-manifest
