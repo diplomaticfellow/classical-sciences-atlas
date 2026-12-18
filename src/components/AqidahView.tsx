@@ -25,6 +25,7 @@ export function AqidahView({
   // Resolve the resume target once after localStorage hydration. Keep the ref
   // set when the user returns from Study View so it does not auto-open again.
   const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
+  const [activeSubScience, setActiveSubScience] = useState("all");
   const resumeResolvedRef = useRef(false);
 
   useEffect(() => {
@@ -69,6 +70,9 @@ export function AqidahView({
   const visibleBooks = initialBookId
     ? books.filter((book) => book.id === initialBookId)
     : books;
+  const stageBooks = visibleBooks.filter((book) =>
+    book.stage === activeStage && (activeSubScience === "all" || book.subScienceId === activeSubScience),
+  );
 
   if (selectedBook) {
     return (
@@ -125,6 +129,13 @@ export function AqidahView({
             </p>
           </div>
 
+          {science.subSciences && science.subSciences.length > 0 && (
+            <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="Filter by sub-science">
+              <button onClick={() => setActiveSubScience("all")} className={`px-3 py-1.5 text-xs border ${activeSubScience === "all" ? "bg-[#710912] border-[#C28D39] text-[#EFE5D2]" : "border-[#362822] text-[#EFE5D2]/70"}`}>All sub-sciences</button>
+              {science.subSciences.map((sub) => <button key={sub.id} onClick={() => setActiveSubScience(sub.id)} className={`px-3 py-1.5 text-xs border ${activeSubScience === sub.id ? "bg-[#710912] border-[#C28D39] text-[#EFE5D2]" : "border-[#362822] text-[#EFE5D2]/70"}`}>{sub.title}</button>)}
+            </div>
+          )}
+
           <div className="flex flex-wrap gap-2 mb-8 border-b border-[#362822] pb-4" role="tablist" aria-label="Curriculum stage">
             {[1, 2, 3, 4].map((stage) => {
               const active = activeStage === stage;
@@ -145,9 +156,9 @@ export function AqidahView({
               <p className="font-body text-xs text-[#EFE5D2]/70">{stageMeta.subtitle}</p>
             </div>
 
-            {visibleBooks.filter((book) => book.stage === activeStage).length > 0 ? (
+            {stageBooks.length > 0 ? (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {visibleBooks.filter((book) => book.stage === activeStage).map((book) => {
+                {stageBooks.map((book) => {
                   const languageEntries = Object.entries(book.languages);
                   const teacherCount = languageEntries.reduce((sum, [, data]) => sum + (data?.tracks.length ?? 0), 0);
                   return (
