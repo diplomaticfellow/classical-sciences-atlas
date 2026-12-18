@@ -429,7 +429,7 @@ export function StudyBoard2({
         </div>
       </div>
 
-      {/* Main Content — 3-Column: Video+Notes | PDF | Lessons */}
+      {/* Main Content — 3-Column: Video+Lessons | PDF | Personal Notes */}
       <div className="flex-1 overflow-hidden bg-[#0D0D0D]">
         <div className="h-full flex gap-4 p-4">
           <div className="flex flex-col gap-4 w-1/3 min-h-0">
