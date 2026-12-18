@@ -43,9 +43,9 @@ export function StudyBoard2({
     ar: languages.arabic?.pdf,
   }), [languages]);
   const defaultLanguage: "en" | "ar" =
-    tracks.en.length > 0 ? "en" : "ar";
+    tracks.en.length > 0 || pdfs.en ? "en" : "ar";
   const enabledLanguages = (["en", "ar"] as const).filter(
-    (lang) => tracks[lang].length > 0,
+    (lang) => tracks[lang].length > 0 || Boolean(pdfs[lang]),
   );
 
   const {
@@ -96,7 +96,7 @@ export function StudyBoard2({
         lastPos.language ??
         (tracks.ar.some((t) => t.id === lastPos.trackId) ? "ar" : "en");
       const inferredLang: "en" | "ar" =
-        tracks[storedLanguage].length > 0
+        tracks[storedLanguage].length > 0 || pdfs[storedLanguage]
           ? storedLanguage
           : defaultLanguage;
       const langTracks = tracks[inferredLang] ?? [];
@@ -121,10 +121,8 @@ export function StudyBoard2({
     }
 
     const initialTracks = tracks[defaultLanguage] ?? [];
-    if (initialTracks[0]) {
-      setTrackId(initialTracks[0].id);
-      setActivePdf(initialTracks[0].pdf ?? pdfs[defaultLanguage] ?? null);
-    }
+    if (initialTracks[0]) setTrackId(initialTracks[0].id);
+    setActivePdf(initialTracks[0]?.pdf ?? pdfs[defaultLanguage] ?? null);
   }, [isLoaded, state.lastPosition, scienceId, bookId, tracks, pdfs, defaultLanguage]);
 
   const currentTracks = tracks[language] ?? [];
@@ -203,14 +201,6 @@ export function StudyBoard2({
     );
   }
 
-  if (!currentTrack) {
-    return (
-      <div className="fixed inset-0 z-40 bg-[#0D0D0D] text-[#EFE5D2] p-8 font-body">
-        No lecture tracks are configured for this book yet.
-      </div>
-    );
-  }
-
   const basePlayerId = `yt-player-${scienceId}-${bookId}`;
   const activePlayerId = currentLesson ? `${basePlayerId}-${currentLesson.videoId}` : basePlayerId;
 
@@ -225,14 +215,14 @@ export function StudyBoard2({
     ? getTimestampedNotes(completionKey)
     : [];
   const isComplete = currentLesson ? isLessonComplete(completionKey) : false;
-  const completedInTrack = currentTrack.lessons.filter((lesson) =>
+  const completedInTrack = currentTrack?.lessons.filter((lesson) =>
     isLessonComplete({
       scienceId,
       bookId,
       trackId: resolvedTrackId,
       lessonNumber: lesson.lesson,
     }),
-  ).length;
+  ).length ?? 0;
   const pdfAnnotations = annotationStorageKey
     ? getPDFAnnotationsByFile(annotationStorageKey)
     : activePdfFilename ? getPDFAnnotationsByFile(activePdfFilename) : [];
@@ -240,7 +230,7 @@ export function StudyBoard2({
   const handleLanguageChange = (nextLang: "en" | "ar") => {
     if (nextLang === language) return;
     const nextTracks = tracks[nextLang] ?? [];
-    if (nextTracks.length === 0) return;
+    if (nextTracks.length === 0 && !pdfs[nextLang]) return;
     setLanguage(nextLang);
     const firstTrack = nextTracks[0];
     setTrackId(firstTrack?.id ?? "");
@@ -324,7 +314,6 @@ export function StudyBoard2({
   const pdfNode = activePdf ? (
     <PDFAnnotationPanel
       language={language}
-      currentTrack={currentTrack}
       activePdf={activePdf}
       teacherPdfPrompt={teacherPdfPrompt}
       onAcceptTeacherPdf={() => {
@@ -355,7 +344,7 @@ export function StudyBoard2({
   );
 
   const lessonsNode = (
-    <LessonsPanel
+    {currentTrack ? <LessonsPanel
       lessons={currentTrack.lessons}
       activeLessonIndex={lessonIndex}
       isLessonCompleted={(lessonNumber) =>
@@ -373,7 +362,7 @@ export function StudyBoard2({
         if (currentLesson) toggleLessonComplete(completionKey);
       }}
       compact
-    />
+    /> : <div className="border border-dashed border-[#362822] bg-[#14100E] p-5 text-center text-xs text-[#EFE5D2]/55">No lecture tracks are registered for this book yet. Add language tracks to curriculum.json to enable lessons and video playback.</div>}
   );
 
   return (
@@ -415,7 +404,7 @@ export function StudyBoard2({
           )}
 
           {/* Explanation Selector */}
-          <select
+          {currentTracks.length > 0 && <select
             value={resolvedTrackId}
             onChange={(e) => handleTrackChange(e.target.value)}
             aria-label="Select teacher explanation"
@@ -426,7 +415,7 @@ export function StudyBoard2({
                 {t.label}
               </option>
             ))}
-          </select>
+          </select>}
 
           {/* Dashboard */}
           <button
