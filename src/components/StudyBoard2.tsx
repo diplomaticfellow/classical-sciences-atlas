@@ -77,7 +77,7 @@ export function StudyBoard2({
   const [playerStatus, setPlayerStatus] = useState<YouTubePlayerStatus>("loading");
   const [pendingSeek, setPendingSeek] = useState<PendingSeekRequest | null>(null);
   const [notesCollapsed, setNotesCollapsed] = useState(false);
-  const [activePdf, setActivePdf] = useState<PDFSource | null>(() => pdfs.en ?? pdfs.ar ?? null);
+  const [activePdf, setActivePdf] = useState<PDFSource | null>(() => pdfs[defaultLanguage] ?? null);
   const [teacherPdfPrompt, setTeacherPdfPrompt] = useState<{
     trackLabel: string;
     pdf: PDFSource;
