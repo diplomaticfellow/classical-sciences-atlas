@@ -831,7 +831,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   min-height: 100%;
   padding: 26px 16px 18px;
   border-right: 1px solid var(--espresso);
-  background: #100d0b;
+  background: var(--ground);
 }
 .dashboard-sidebar__heading {
   display: flex;
@@ -936,7 +936,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
 .dashboard-notes-section {
   min-width: 0;
   border: 1px solid var(--espresso);
-  background: #15110f;
+  background: #16110E;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 .dashboard-stat-card { padding: 17px 18px; }
@@ -1080,7 +1080,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   margin-top: 9px;
   padding: 12px;
   border: 1px solid rgba(54, 40, 34, 0.9);
-  background: #0f0c0b;
+  background: #0D0D0D;
 }
 .dashboard-note-meta,
 .dashboard-muted-label {
@@ -1124,7 +1124,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--foil); outline-
   min-height: 42px;
   padding: 10px 16px;
   border: 1px solid rgba(194, 141, 57, 0.62);
-  background: linear-gradient(110deg, #710912, #4b080e);
+  background: var(--crimson);
   color: #EFE5D2;
   font-family: var(--font-body);
   font-size: 10px;

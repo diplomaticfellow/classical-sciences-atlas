@@ -20,12 +20,8 @@ export function AqidahView({
   const { state, isLoaded, getCompletedCount, setActiveStage } = useStudyState();
   const science = useMemo(() => getScienceById(scienceId), [scienceId]);
   const books = useMemo(() => science?.books ?? [], [science]);
-  const [selectedBookId, setSelectedBookId] = useState<string | null>(() => {
-    if (!initialOpenStudyBoard) return null;
-    return state.lastPosition?.scienceId === scienceId
-      ? state.lastPosition.bookId
-      : books[0]?.id ?? null;
-  });
+  // Wait for localStorage hydration before selecting the resume target.
+  const [selectedBookId, setSelectedBookId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!initialOpenStudyBoard || !isLoaded || selectedBookId) return;
