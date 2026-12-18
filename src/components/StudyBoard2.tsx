@@ -461,27 +461,6 @@ export function StudyBoard2({
         </div>
       </div>
 
-      {/* Footer Navigation */}
-      <div className="border-t border-[#362822] bg-[#0D0D0D] px-6 py-4 flex items-center justify-between flex-shrink-0">
-        <button
-          onClick={() => lessonIndex > 0 && handleLessonClick(lessonIndex - 1)}
-          disabled={lessonIndex === 0}
-          className="px-4 py-2 bg-[#14100E] border border-[#362822] text-[#EFE5D2] font-body text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed hover:border-[#C28D39] transition-colors cursor-pointer"
-        >
-          ← Previous
-        </button>
-        <span className="text-sm font-body text-[#EFE5D2]/70 font-medium tabular-nums">
-          Lesson <span className="text-[#C28D39]">{lessonIndex + 1}</span> of {totalLessons} |{" "}
-          {completedInTrack} completed
-        </span>
-        <button
-          onClick={() => lessonIndex < totalLessons - 1 && handleLessonClick(lessonIndex + 1)}
-          disabled={lessonIndex >= totalLessons - 1}
-          className="px-4 py-2 bg-[#710912] hover:bg-[#8a0d18] border border-[#C28D39]/45 text-[#EFE5D2] font-body text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
-        >
-          Next →
-        </button>
-      </div>
     </div>
   );
 }
