@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { StudyArchive } from "./StudyArchive";
 import {
   Activity,
@@ -10,6 +10,7 @@ import {
   Home,
   LibraryBig,
   MessageSquareText,
+  Search,
   NotebookPen,
   Settings2,
   StickyNote,
@@ -65,6 +66,16 @@ function languageLabel(language: string): string {
 export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps) {
   const { state, isLoaded, getOverallProgress } = useStudyState();
   const [section, setSection] = useState<DashboardSection>("dashboard");
+  useEffect(() => {
+    const onShortcut = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSection("archive");
+      }
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
   const [scienceFilter, setScienceFilter] = useState("all");
   const sciences = useMemo(() => getCurriculumSciences(), []);
   const totalCurriculumLessons = getTotalCurriculumLessons(sciences);
@@ -255,9 +266,9 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
               <p className="dashboard-overline">Student Progress & Curriculum</p>
               <h1 className="font-display text-2xl sm:text-3xl text-[#EFE5D2] mt-1">{sectionTitle[section]}</h1>
             </div>
-            <button onClick={onClose} className="dashboard-close-button" aria-label="Close dashboard">
+            <div className="flex items-center gap-2"><button onClick={() => setSection("archive")} className="dashboard-filter inline-flex items-center gap-2"><Search size={13}/> Search <kbd className="text-[10px] opacity-60">⌘K</kbd></button><button onClick={onClose} className="dashboard-close-button" aria-label="Close dashboard">
               <X size={17} />
-            </button>
+            </button></div>
           </header>
 
           {section === "dashboard" && (
