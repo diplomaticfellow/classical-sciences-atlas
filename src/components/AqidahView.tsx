@@ -72,12 +72,19 @@ export function AqidahView({
     );
   }
 
-  const stageDescriptions: Record<number, { title: string; subtitle: string }> = {
+  const genericStageDescriptions: Record<number, { title: string; subtitle: string }> = {
     1: { title: "Stage 1 — Foundation", subtitle: "Begin with the introductory texts and explanations in this science." },
     2: { title: "Stage 2 — Deepening", subtitle: "Build on the foundational texts with more detailed study and explanation." },
     3: { title: "Stage 3 — Intermediate Texts", subtitle: "Study the intermediate texts and consolidate the principles of the science." },
     4: { title: "Stage 4 — Mastery", subtitle: "Progress to advanced works and sustained reference-level study." },
   };
+  const aqidahStageDescriptions: Record<number, { title: string; subtitle: string }> = {
+    1: { title: "Stage 1 — Foundation", subtitle: "Begin with the three fundamental principles and the greatest pillar of tawḥīd." },
+    2: { title: "Stage 2 — Deepening", subtitle: "Aʿlām as-Sunnah al-Manshūrah, Maʿārij al-Qabūl, and Sullam al-Wuṣūl — video tracks coming soon." },
+    3: { title: "Stage 3 — Intermediate Texts", subtitle: "Al-ʿAqīdah al-Wāsiṭiyyah, al-Ḥamawiyyah, and Lumʿat al-Iʿtiqād — video tracks coming soon." },
+    4: { title: "Stage 4 — Mastery", subtitle: "At-Tadmuriyyah, al-ʿAqīdah al-Ṭaḥāwiyyah, and al-Saffārīniyyah — video tracks coming soon." },
+  };
+  const stageDescriptions = science.id === "aqidah" ? aqidahStageDescriptions : genericStageDescriptions;
   const stageMeta = stageDescriptions[activeStage] ?? stageDescriptions[1]!;
 
   return (

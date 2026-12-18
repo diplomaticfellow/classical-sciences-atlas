@@ -861,6 +861,8 @@ function Index() {
                 className="preview-card__button"
                 onClick={() => {
                   if (activeSpine.id === "aqidah") {
+                    setActiveScienceId("aqidah");
+                    setResumeAqidahBoard(false);
                     setShowAqidah(true);
                   } else {
                     setActiveId(activeSpine.id);

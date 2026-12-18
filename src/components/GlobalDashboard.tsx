@@ -295,7 +295,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
                   disabled={!resumeScienceId}
                   className="dashboard-resume-button shrink-0"
                 >
-                  <span>{lastPosition ? "Resume lesson" : "Start studying"}</span>
+                  <span>{lastBook && lastScience ? "Resume lesson" : "Start studying"}</span>
                   <ArrowRight size={15} />
                 </button>
               </section>
