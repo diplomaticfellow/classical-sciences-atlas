@@ -22,6 +22,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y qpdf poppler-utils mupdf-tools python3-pil
+          npm ci
       - name: Inspect binary integrity, metadata, streams and render sample pages
         shell: bash
         run: |
@@ -155,8 +156,8 @@ jobs:
           if (result.some(x => x.status === "FAIL")) process.exitCode = 1;
           NODE
       - name: Verify Vite public-file HTTP responses and URL encoding
+        if: always()
         run: |
-          npm ci
           (npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/vite.log 2>&1 & echo $! > /tmp/vite.pid)
           for i in $(seq 1 60); do
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
@@ -177,6 +178,22 @@ jobs:
                   status=[x for x in headers if x.startswith("STATUS:")]
                   print(f"{lang} {label} {path}\n  {' | '.join(content+status)}")
           PY
+          node --input-type=module <<'NODE'
+          import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+          const base = "http://127.0.0.1:4173";
+          const good = "/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf";
+          const bad = good.replaceAll("%", "%25");
+          const loaded = await getDocument({ url: base + good, useSystemFonts: true, isEvalSupported: false, verbosity: 0 }).promise;
+          console.log("PDF.js fetched stored URL successfully:", loaded.numPages, "pages");
+          await loaded.destroy();
+          try {
+            await getDocument({ url: base + bad, verbosity: 0 }).promise;
+            throw new Error("Unexpectedly loaded the double-encoded URL");
+          } catch (error) {
+            if (String(error).includes("Unexpectedly loaded")) throw error;
+            console.log("PDF.js rejected the double-encoded URL as expected:", String(error).slice(0, 300));
+          }
+          NODE
           echo "Vite log:"
           cat /tmp/vite.log
           kill "$(cat /tmp/vite.pid)" || true
