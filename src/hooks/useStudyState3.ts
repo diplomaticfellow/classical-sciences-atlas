@@ -440,6 +440,15 @@ export function useStudyState() {
   );
 
   // ─── Per-PDF-Filename Annotations Management ────────────────────────
+  /** Copy legacy filename-keyed marks to a stable book/edition key without deleting the originals. */
+  const migratePDFAnnotationsToDocument = useCallback((documentKey: string, legacyFilename: string) => {
+    if (!documentKey || !legacyFilename || documentKey === legacyFilename) return;
+    updateState((prev) => {
+      if (prev.pdfAnnotations[documentKey] || !prev.pdfAnnotations[legacyFilename]?.length) return prev;
+      return { ...prev, pdfAnnotations: { ...prev.pdfAnnotations, [documentKey]: [...prev.pdfAnnotations[legacyFilename]!] } };
+    });
+  }, [updateState]);
+
 
   const getPDFAnnotationsByFile = useCallback(
     (pdfFilename: string): PDFAnnotation[] => {
@@ -664,6 +673,7 @@ export function useStudyState() {
 
     // PDF annotations keyed by PDF filename
     getPDFAnnotationsByFile,
+    migratePDFAnnotationsToDocument,
     addPDFAnnotationByFile,
     updatePDFAnnotationByFile,
     deletePDFAnnotationByFile,
