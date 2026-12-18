@@ -121,13 +121,40 @@ while IFS= read -r -d '' pdf; do
     continue
   fi
 
-  if [[ ! -s "$qpdf_tmp" ]] || [[ "$(head -c 5 "$qpdf_tmp")" != "%PDF-" ]] ||
-     ! qpdf --check "$qpdf_tmp" >/dev/null 2>&1 ||
-     ! qpdf --show-linearization "$qpdf_tmp" >/dev/null 2>&1; then
-    echo "FAIL (output validation): $rel" >&2
+  qpdf_check_status=0
+  qpdf_check_output="$(qpdf --check "$qpdf_tmp" 2>&1)" || qpdf_check_status=$?
+  linearization_status=0
+  linearization_output="$(qpdf --show-linearization "$qpdf_tmp" 2>&1)" || linearization_status=$?
+
+  if [[ ! -s "$qpdf_tmp" ]] || [[ "$(head -c 5 "$qpdf_tmp")" != "%PDF-" ]]; then
+    echo "FAIL (output has no valid PDF signature): $rel" >&2
     ((failed+=1))
     rm -rf -- "$work_dir"
     continue
+  fi
+
+  # qpdf uses exit status 3 for warnings (not errors). Preserve those
+  # diagnostics but accept the document; status 2 indicates actual errors.
+  if (( qpdf_check_status == 2 || qpdf_check_status > 3 )); then
+    echo "FAIL (qpdf structural check, exit $qpdf_check_status): $rel" >&2
+    printf '%s\\n' "$qpdf_check_output" >&2
+    ((failed+=1))
+    rm -rf -- "$work_dir"
+    continue
+  fi
+
+  if (( linearization_status != 0 )) ||
+     grep -Eqi 'not linearized|no linearization data' <<< "$linearization_output"; then
+    echo "FAIL (qpdf linearization check, exit $linearization_status): $rel" >&2
+    printf '%s\\n' "$linearization_output" >&2
+    ((failed+=1))
+    rm -rf -- "$work_dir"
+    continue
+  fi
+
+  if (( qpdf_check_status == 3 )); then
+    echo "WARN (qpdf reported recoverable structural warnings): $rel" >&2
+    printf '%s\\n' "$qpdf_check_output" >&2
   fi
 
   chmod --reference="$pdf" "$qpdf_tmp"
