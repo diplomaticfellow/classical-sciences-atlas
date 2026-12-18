@@ -182,7 +182,7 @@ export function PDFPageCanvas({
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (activeTool === "select") return;
-    if ((event.target as HTMLElement).closest("[data-annot-ui]")) return;
+    if ((event.target as HTMLElement).closest("[data-annot-control]")) return;
 
     const point = getRelativeCoords(event.clientX, event.clientY);
     try {
@@ -520,6 +520,7 @@ export function PDFPageCanvas({
             <div
               key={item.id}
               data-annot-ui
+              onPointerDown={(event) => startMove(event, item)}
               onClick={() => setSelectedTextId(item.id)}
               style={{
                 left: `${(moved?.x ?? item.x) * 100}%`,
@@ -531,17 +532,17 @@ export function PDFPageCanvas({
                 color: "#19130F",
                 fontSize: `${item.fontSize ?? 11}px`,
               }}
-              className={`absolute z-10 flex flex-col overflow-hidden shadow-sm pointer-events-auto ${
+              className={`absolute z-10 flex flex-col overflow-hidden shadow-sm pointer-events-auto ${activeTool === "select" ? "cursor-move" : ""} ${
                 selected ? "ring-1 ring-[#C28D39]" : ""
               }`}
             >
-              <div data-annot-move onPointerDown={(event) => startMove(event, item)} className={`flex items-center justify-between gap-1 px-1.5 py-0.5 border-b border-[#362822]/35 flex-shrink-0 ${activeTool === "select" ? "cursor-move" : ""}`}>
+              <div className="flex items-center justify-between gap-1 px-1.5 py-0.5 border-b border-[#362822]/35 flex-shrink-0">
                 <span className="text-[8px] font-body text-[#710912] uppercase tracking-[0.08em] truncate">
                   {item.lectureSeconds !== undefined
                     ? `L${item.lessonNumber ?? currentLessonNumber} · ${item.lectureTimestampFormatted ?? formatTimestamp(item.lectureSeconds)}`
                     : "Study note"}
                 </span>
-                <div className="flex items-center gap-1" data-annot-ui>
+                <div className="flex items-center gap-1" data-annot-ui data-annot-control>
                   {item.lectureSeconds !== undefined && (
                     <button
                       type="button"
@@ -597,6 +598,7 @@ export function PDFPageCanvas({
                 <div className="flex-1 min-h-0 flex flex-col p-1">
                   <textarea
                     data-annot-ui
+                    data-annot-control
                     value={editText}
                     onChange={(event) => setEditText(event.target.value)}
                     className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] text-[11px] leading-snug outline-none ${/[\u0600-\u06FF]/.test(editText) ? "font-arabic" : "font-body"}`}
@@ -629,6 +631,7 @@ export function PDFPageCanvas({
                 <button
                   type="button"
                   data-annot-ui
+                  data-annot-control
                   onPointerDown={(event) => startResize(event, item)}
                   className="absolute right-0 bottom-0 w-3.5 h-3.5 border-l border-t border-[#710912] bg-[#C28D39] cursor-nwse-resize"
                   aria-label="Resize text box"
