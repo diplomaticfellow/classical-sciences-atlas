@@ -61,7 +61,7 @@ export function StudyArchive({
     const matchesStage = stage === "all" || String(book.stage) === stage;
     const matchesSubScience = subScienceId === "all" || book.subScienceId === subScienceId;
     const matchesLanguage = language === "all" || Boolean(book.languages[language as StudyLanguage]);
-    const haystack = [science.title, science.arabicTitle, book.title, book.arabicTitle, book.subtitle].join(" ").toLowerCase();
+    const haystack = [science.title, science.arabicTitle, book.title, book.arabicTitle, book.subtitle, book.author, book.description, ...(book.tags ?? [])].filter(Boolean).join(" ").toLowerCase();
     return matchesScience && matchesStage && matchesSubScience && matchesLanguage && haystack.includes(query.toLowerCase());
   });
   const filteredNotes = notes.filter((note) => {
@@ -100,6 +100,8 @@ export function StudyArchive({
   const globalMatches = query.trim() ? [
     ...notes.filter((note) => [note.title, note.body, note.tags].join(" ").toLowerCase().includes(queryLower))
       .map((note) => ({ id: "personal:" + note.id, kind: "Personal note", title: note.title, body: note.body })),
+    ...books.filter(({ science, book }) => [science.title, science.arabicTitle, book.title, book.arabicTitle, book.subtitle, book.author, book.description, ...(book.tags ?? [])].filter(Boolean).join(" ").toLowerCase().includes(queryLower))
+      .map(({ science, book }) => ({ id: "book:" + science.id + ":" + book.id, kind: "Book", title: science.title + " · " + book.title, body: book.subtitle || book.description || "", scienceId: science.id, bookId: book.id })),
     ...Object.entries(state.generalNotes)
       .filter(([, body]) => body.toLowerCase().includes(queryLower))
       .map(([key, body]) => ({ id: "lesson:" + key, kind: "Lesson note", title: key.replaceAll(":", " · "), body })),
@@ -108,8 +110,8 @@ export function StudyArchive({
         .map((item) => ({ id: "timestamp:" + item.id, kind: "Lecture moment", title: key.replaceAll(":", " · "), body: item.text })),
     ),
     ...Object.entries(state.pdfAnnotations).flatMap(([filename, items]) =>
-      items.filter((item) => item.type === "text" && item.text.toLowerCase().includes(queryLower))
-        .map((item) => ({ id: "pdf:" + item.id, kind: "PDF text annotation", title: filename + " · Page " + item.page, body: item.type === "text" ? item.text : "" })),
+      items.filter((item) => typeof item.text === "string" && item.text.toLowerCase().includes(queryLower))
+        .map((item) => ({ id: "pdf:" + item.id, kind: "PDF text annotation", title: filename + " · Page " + item.page, body: item.text ?? "" })),
     ),
   ] : [];
 
@@ -146,7 +148,7 @@ export function StudyArchive({
       <div className="flex flex-wrap gap-2 items-center">
         <label className="relative flex-1 min-w-[220px]">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#EFE5D2]/45"/>
-          <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search books, Arabic titles, and personal notes…" className="w-full bg-[#14100E] border border-[#362822] text-[#EFE5D2] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#C28D39]"/>
+          <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search books, Arabic titles, lessons, PDFs, and personal notes…" className="w-full bg-[#14100E] border border-[#362822] text-[#EFE5D2] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#C28D39]"/>
         </label>
         <select value={scienceId} onChange={(event) => { setScienceId(event.target.value); setSubScienceId("all"); }} className="dashboard-filter bg-[#14100E]">
           <option value="all">All sciences</option>{sciences.map((science) => <option key={science.id} value={science.id}>{science.title}</option>)}
@@ -168,7 +170,7 @@ export function StudyArchive({
       {query.trim() && (
         <section className="dashboard-notes-section space-y-2">
           <div className="flex items-center justify-between"><h3 className="font-display text-lg text-[#EFE5D2]">Global matches in your study data</h3><span className="dashboard-muted-label">{globalMatches.length} matches</span></div>
-          {globalMatches.map((match) => <article key={match.id} className="dashboard-note-card"><p className="dashboard-overline">{match.kind}</p><p className="text-xs text-[#C28D39] mt-1">{match.title}</p><p className="font-body text-sm text-[#EFE5D2]/80 whitespace-pre-wrap mt-2">{match.body}</p></article>)}
+          {globalMatches.map((match) => <article key={match.id} className="dashboard-note-card"><p className="dashboard-overline">{match.kind}</p><p className="text-xs text-[#C28D39] mt-1">{match.title}</p><p className="font-body text-sm text-[#EFE5D2]/80 whitespace-pre-wrap mt-2">{match.body}</p>{"scienceId" in match && "bookId" in match && <button onClick={() => onOpenBook(match.scienceId, match.bookId)} className="dashboard-text-link mt-2">Open Study View →</button>}</article>)}
           {globalMatches.length === 0 && <p className="dashboard-empty-state">No matching lesson notes, lecture moments, or text annotations.</p>}
         </section>
       )}
