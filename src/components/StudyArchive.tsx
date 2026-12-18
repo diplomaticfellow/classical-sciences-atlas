@@ -1,6 +1,7 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BookOpen, NotebookPen, Search, Plus, Trash2 } from "lucide-react";
 import { useStudyState } from "@/hooks/useStudyState3";
+import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
 import type { ScienceData, BookData, StudyLanguage } from "@/data/curriculum";
 
 type PersonalNote = {
@@ -46,6 +47,8 @@ export function StudyArchive({
   const [language, setLanguage] = useState("all");
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState<PersonalNote[]>(readNotes);
+  const [pdfTextMatches, setPdfTextMatches] = useState<{ id: string; scienceId: string; bookId: string; title: string; page: number; snippet: string }[]>([]);
+  const [pdfSearchStatus, setPdfSearchStatus] = useState("");
   const [editing, setEditing] = useState(false);
   const [noteTitle, setNoteTitle] = useState("");
   const [noteBody, setNoteBody] = useState("");
@@ -56,6 +59,96 @@ export function StudyArchive({
     () => sciences.flatMap((science) => science.books.map((book) => ({ science, book }))),
     [sciences],
   );
+  useEffect(() => {
+    const term = query.trim().toLocaleLowerCase();
+    if (term.length < 2) {
+      setPdfTextMatches([]);
+      setPdfSearchStatus("");
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      const sources = books.flatMap(({ science, book }) =>
+        (["arabic", "english"] as StudyLanguage[]).flatMap((lang) => {
+          const languageData = book.languages[lang];
+          if (!languageData) return [];
+          const editions = [languageData.pdf, ...languageData.tracks.map((track) => track.pdf)].filter(Boolean);
+          return editions.map((pdf) => ({
+            scienceId: science.id,
+            bookId: book.id,
+            title: book.title,
+            url: pdf!.previewUrl || pdf!.viewUrl,
+          })).filter((source) => Boolean(source.url));
+        }),
+      );
+      const uniqueSources = [...new Map(sources.map((source) => [source.url, source])).values()];
+      if (uniqueSources.length === 0) {
+        setPdfTextMatches([]);
+        setPdfSearchStatus("No PDFs are registered in the catalogue yet.");
+        return;
+      }
+      setPdfSearchStatus(`Searching text in ${uniqueSources.length} PDF edition(s)…`);
+      const matches: typeof pdfTextMatches = [];
+      try {
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+        const assetBase = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjs.version}/`;
+        for (const source of uniqueSources) {
+          if (cancelled) return;
+          let task: { promise: Promise<any>; destroy?: () => Promise<void> } | null = null;
+          try {
+            task = pdfjs.getDocument({
+              url: source.url,
+              cMapUrl: `${assetBase}cmaps/`,
+              cMapPacked: true,
+              standardFontDataUrl: `${assetBase}standard_fonts/`,
+              useWorkerFetch: true,
+              useSystemFonts: true,
+            }) as unknown as typeof task;
+            const document = await task.promise;
+            for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber++) {
+              if (cancelled) break;
+              const page = await document.getPage(pageNumber);
+              const content = await page.getTextContent();
+              const pageText = content.items.map((item: { str?: string }) => item.str ?? "").join(" ");
+              const lower = pageText.toLocaleLowerCase();
+              const matchAt = lower.indexOf(term);
+              if (matchAt >= 0) {
+                const start = Math.max(0, matchAt - 100);
+                const end = Math.min(pageText.length, matchAt + term.length + 160);
+                matches.push({
+                  id: `${source.scienceId}:${source.bookId}:${source.url}:${pageNumber}`,
+                  scienceId: source.scienceId,
+                  bookId: source.bookId,
+                  title: source.title,
+                  page: pageNumber,
+                  snippet: `${start > 0 ? "…" : ""}${pageText.slice(start, end).trim()}${end < pageText.length ? "…" : ""}`,
+                });
+                if (matches.length >= 100) break;
+              }
+            }
+            await document.destroy();
+          } catch (error) {
+            console.warn("PDF text search skipped an unreadable edition:", source.url, error);
+            if (task?.destroy) await task.destroy().catch(() => {});
+          }
+          if (matches.length >= 100) break;
+        }
+      } catch (error) {
+        console.warn("Unable to initialize PDF text search", error);
+        if (!cancelled) setPdfSearchStatus("PDF text search is unavailable in this browser session.");
+      }
+      if (!cancelled) {
+        setPdfTextMatches(matches);
+        setPdfSearchStatus(`Searched ${uniqueSources.length} PDF edition(s) · ${matches.length} matching page(s)`);
+      }
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [query, books]);
+
   const filteredBooks = books.filter(({ science, book }) => {
     const matchesScience = scienceId === "all" || science.id === scienceId;
     const matchesStage = stage === "all" || String(book.stage) === stage;
@@ -102,6 +195,7 @@ export function StudyArchive({
       .map((note) => ({ id: "personal:" + note.id, kind: "Personal note", title: note.title, body: note.body })),
     ...books.filter(({ science, book }) => [science.title, science.arabicTitle, book.title, book.arabicTitle, book.subtitle, book.author, book.description, ...(book.tags ?? [])].filter(Boolean).join(" ").toLowerCase().includes(queryLower))
       .map(({ science, book }) => ({ id: "book:" + science.id + ":" + book.id, kind: "Book", title: science.title + " · " + book.title, body: book.subtitle || book.description || "", scienceId: science.id, bookId: book.id })),
+    ...pdfTextMatches.map((match) => ({ id: "pdf-text:" + match.id, kind: "PDF text · Page " + match.page, title: match.title, body: match.snippet, scienceId: match.scienceId, bookId: match.bookId })),
     ...Object.entries(state.generalNotes)
       .filter(([, body]) => body.toLowerCase().includes(queryLower))
       .map(([key, body]) => ({ id: "lesson:" + key, kind: "Lesson note", title: key.replaceAll(":", " · "), body })),
@@ -170,6 +264,7 @@ export function StudyArchive({
       {query.trim() && (
         <section className="dashboard-notes-section space-y-2">
           <div className="flex items-center justify-between"><h3 className="font-display text-lg text-[#EFE5D2]">Global matches in your study data</h3><span className="dashboard-muted-label">{globalMatches.length} matches</span></div>
+          {pdfSearchStatus && <p className="text-[11px] text-[#EFE5D2]/55">{pdfSearchStatus}</p>}
           {globalMatches.map((match) => <article key={match.id} className="dashboard-note-card"><p className="dashboard-overline">{match.kind}</p><p className="text-xs text-[#C28D39] mt-1">{match.title}</p><p className="font-body text-sm text-[#EFE5D2]/80 whitespace-pre-wrap mt-2">{match.body}</p>{"scienceId" in match && "bookId" in match && <button onClick={() => onOpenBook(match.scienceId, match.bookId)} className="dashboard-text-link mt-2">Open Study View →</button>}</article>)}
           {globalMatches.length === 0 && <p className="dashboard-empty-state">No matching lesson notes, lecture moments, or text annotations.</p>}
         </section>
