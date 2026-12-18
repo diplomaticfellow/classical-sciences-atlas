@@ -354,6 +354,132 @@
               ]
             }
           }
+        },
+        {
+          "id": "al-qawa-id-al-arba",
+          "science": "aqidah",
+          "stage": 1,
+          "title": "Al-Qawāʿid al-Arbaʿ",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "kitab-at-tawhid",
+          "science": "aqidah",
+          "stage": 1,
+          "title": "Kitāb at-Tawḥīd",
+          "arabicTitle": "",
+          "subtitle": "Full text memorization",
+          "languages": {}
+        },
+        {
+          "id": "kashf-ash-shubuhat",
+          "science": "aqidah",
+          "stage": 1,
+          "title": "Kashf ash-Shubuhāt",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "a-lam-as-sunnah-al-manshurah",
+          "science": "aqidah",
+          "stage": 2,
+          "title": "Aʿlām as-Sunnah al-Manshūrah",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "ma-arij-al-qabul-al-hafiz-al-hakami",
+          "science": "aqidah",
+          "stage": 2,
+          "title": "Maʿārij al-Qabūl — al-Ḥāfiẓ al-Ḥakamī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "sullam-al-wusul",
+          "science": "aqidah",
+          "stage": 2,
+          "title": "Sullam al-Wuṣūl",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "sharh-al-aqidah-al-wasitiyyah-ibn-taymiyyah",
+          "science": "aqidah",
+          "stage": 3,
+          "title": "Sharḥ Al-ʿAqīdah al-Wāsiṭiyyah — Ibn Taymiyyah",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "sharh-al-aqidah-al-hamawiyyah-ibn-taymiyyah",
+          "science": "aqidah",
+          "stage": 3,
+          "title": "Sharḥ Al-ʿAqīdah al-Ḥamawiyyah — Ibn Taymiyyah",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "lum-at-al-i-tiqad-al-maqdisi",
+          "science": "aqidah",
+          "stage": 3,
+          "title": "Lumʿat al-Iʿtiqād — al-Maqdisī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-lamiyyah",
+          "science": "aqidah",
+          "stage": 3,
+          "title": "Al-Lāmiyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "al-ha-iyyah",
+          "science": "aqidah",
+          "stage": 3,
+          "title": "Al-Ḥā'iyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "at-tadmuriyyah-ibn-taymiyyah",
+          "science": "aqidah",
+          "stage": 4,
+          "title": "At-Tadmuriyyah — Ibn Taymiyyah",
+          "arabicTitle": "",
+          "subtitle": "Master-level study",
+          "languages": {}
+        },
+        {
+          "id": "al-aqidah-al-tahawiyyah",
+          "science": "aqidah",
+          "stage": 4,
+          "title": "Al-ʿAqīdah al-Ṭaḥāwiyyah",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-saffariniyyah",
+          "science": "aqidah",
+          "stage": 4,
+          "title": "Al-Saffārīniyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize the poem",
+          "languages": {}
         }
       ]
     },
@@ -362,42 +488,986 @@
       "title": "Tajwīd & Al-Qurʾān",
       "arabicTitle": "التَّجْوِيد وَالقُرْآن",
       "description": "Qurʾān recitation, memorisation, revision, and tajwīd.",
-      "books": []
+      "books": [
+        {
+          "id": "daily-qur-an-revision-minimum-1-juz-weekly",
+          "science": "tajwid_quran",
+          "stage": 1,
+          "subScienceId": "quran",
+          "title": "Daily Qurʾān revision — minimum 1 juzʾ weekly",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "memorization-of-new-portions-with-a-qualified-teacher",
+          "science": "tajwid_quran",
+          "stage": 1,
+          "subScienceId": "quran",
+          "title": "Memorization of new portions with a qualified teacher",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "increase-memorization-targets-minimum-half-the-qur-an-memorized",
+          "science": "tajwid_quran",
+          "stage": 2,
+          "subScienceId": "quran",
+          "title": "Increase memorization targets — minimum half the Qurʾān memorized",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "strengthen-previous-memorization-through-daily-muraja-ah",
+          "science": "tajwid_quran",
+          "stage": 2,
+          "subScienceId": "quran",
+          "title": "Strengthen previous memorization through daily murājaʿah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "complete-memorization-of-the-qur-an",
+          "science": "tajwid_quran",
+          "stage": 3,
+          "subScienceId": "quran",
+          "title": "Complete memorization of the Qurʾān",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "structured-revision-cycle-khatmah-per-month",
+          "science": "tajwid_quran",
+          "stage": 3,
+          "subScienceId": "quran",
+          "title": "Structured revision cycle (khatmah per month)",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "maintain-memorization-minimum-one-khatmah-per-month",
+          "science": "tajwid_quran",
+          "stage": 4,
+          "subScienceId": "quran",
+          "title": "Maintain memorization — minimum one khatmah per month",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "study-of-variant-readings-qira-at-if-able",
+          "science": "tajwid_quran",
+          "stage": 4,
+          "subScienceId": "quran",
+          "title": "Study of variant readings (Qirāʾāt) if able",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "tuhfat-al-atfal",
+          "science": "tajwid_quran",
+          "stage": 1,
+          "subScienceId": "tajwid",
+          "title": "Tuḥfat al-Aṭfāl",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "applied-tajwid-practice-with-a-qualified-reciter",
+          "science": "tajwid_quran",
+          "stage": 1,
+          "subScienceId": "tajwid",
+          "title": "Applied tajwīd practice with a qualified reciter",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-muqaddimah-al-jazariyyah",
+          "science": "tajwid_quran",
+          "stage": 2,
+          "subScienceId": "tajwid",
+          "title": "Al-Muqaddimah al-Jazariyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "ghayat-al-murid-applied-study",
+          "science": "tajwid_quran",
+          "stage": 2,
+          "subScienceId": "tajwid",
+          "title": "Ghāyat al-Murīd — applied study",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "review-and-consolidate-all-tajwid-rules",
+          "science": "tajwid_quran",
+          "stage": 3,
+          "subScienceId": "tajwid",
+          "title": "Review and consolidate all tajwīd rules",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "deepen-recitation-with-a-hafiz-teacher",
+          "science": "tajwid_quran",
+          "stage": 3,
+          "subScienceId": "tajwid",
+          "title": "Deepen recitation with a ḥāfiẓ teacher",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "mastery-of-practical-tajwid-through-consistent-recitation",
+          "science": "tajwid_quran",
+          "stage": 4,
+          "subScienceId": "tajwid",
+          "title": "Mastery of practical tajwīd through consistent recitation",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        }
+      ],
+      "subSciences": [
+        {
+          "id": "quran",
+          "title": "Al-Qurʾān"
+        },
+        {
+          "id": "tajwid",
+          "title": "Tajwīd"
+        }
+      ]
     },
     {
       "id": "fiqh_faraid",
       "title": "Fiqh & Farāʾiḍ",
       "arabicTitle": "الفِقْه وَالفَرَائِض",
       "description": "Worship, jurisprudence, and inheritance.",
-      "books": []
+      "books": [
+        {
+          "id": "manhaj-as-salikin-as-sa-di",
+          "science": "fiqh_faraid",
+          "stage": 1,
+          "subScienceId": "fiqh",
+          "title": "Manhāj as-Sālikīn — as-Saʿdī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-fiqh-al-muyassar-al-fawzan",
+          "science": "fiqh_faraid",
+          "stage": 1,
+          "subScienceId": "fiqh",
+          "title": "Al-Fiqh al-Muyassar — al-Fawzān",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "umdat-al-fiqh-ibn-qudamah",
+          "science": "fiqh_faraid",
+          "stage": 2,
+          "subScienceId": "fiqh",
+          "title": "ʿUmdat al-Fiqh — Ibn Qudāmah",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "ash-sharh-al-mumti-ibn-uthaymin",
+          "science": "fiqh_faraid",
+          "stage": 2,
+          "subScienceId": "fiqh",
+          "title": "Ash-Sharḥ al-Mumtiʿ — Ibn ʿUthaymīn",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "zad-al-mustaqni-al-hajjawi",
+          "science": "fiqh_faraid",
+          "stage": 3,
+          "subScienceId": "fiqh",
+          "title": "Zād al-Mustaqniʿ — al-Ḥajjāwī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "ar-rawd-al-murbi-al-buhuti",
+          "science": "fiqh_faraid",
+          "stage": 3,
+          "subScienceId": "fiqh",
+          "title": "Ar-Rawḍ al-Murbiʿ — al-Buhūtī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-mughni-ibn-qudamah",
+          "science": "fiqh_faraid",
+          "stage": 4,
+          "subScienceId": "fiqh",
+          "title": "Al-Mughnī — Ibn Qudāmah",
+          "arabicTitle": "",
+          "subtitle": "Reference-level reading",
+          "languages": {}
+        },
+        {
+          "id": "tashil-al-fara-id-ibn-uthaymin",
+          "science": "fiqh_faraid",
+          "stage": 1,
+          "subScienceId": "faraid",
+          "title": "Tashīl al-Farāʾiḍ — Ibn ʿUthaymīn",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-burhaniyyah",
+          "science": "fiqh_faraid",
+          "stage": 2,
+          "subScienceId": "faraid",
+          "title": "Al-Burhāniyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "applied-practice-worked-case-studies",
+          "science": "fiqh_faraid",
+          "stage": 2,
+          "subScienceId": "faraid",
+          "title": "Applied practice — worked case studies",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "ar-rahbiyyah",
+          "science": "fiqh_faraid",
+          "stage": 3,
+          "subScienceId": "faraid",
+          "title": "Ar-Raḥbiyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "at-tahqiqat-al-mardiyyah-al-fawzan",
+          "science": "fiqh_faraid",
+          "stage": 4,
+          "subScienceId": "faraid",
+          "title": "At-Taḥqīqāt al-Marḍiyyah — al-Fawzān",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        }
+      ],
+      "subSciences": [
+        {
+          "id": "fiqh",
+          "title": "Fiqh"
+        },
+        {
+          "id": "faraid",
+          "title": "Farāʾiḍ"
+        }
+      ]
     },
     {
       "id": "usul_qawaid",
       "title": "Uṣūl al-Fiqh & Qawāʿid",
       "arabicTitle": "أُصُول الفِقْه وَالقَوَاعِد",
       "description": "Principles of jurisprudence and legal maxims.",
-      "books": []
+      "books": [
+        {
+          "id": "matn-al-usul-ibn-uthaymin-explanation",
+          "science": "usul_qawaid",
+          "stage": 1,
+          "subScienceId": "usul",
+          "title": "Matn al-Uṣūl — Ibn ʿUthaymīn explanation",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-waraqat-al-juwayni",
+          "science": "usul_qawaid",
+          "stage": 2,
+          "subScienceId": "usul",
+          "title": "Al-Waraqāt — al-Juwaynī",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "ma-alim-usul-al-fiqh-al-jawzu",
+          "science": "usul_qawaid",
+          "stage": 2,
+          "subScienceId": "usul",
+          "title": "Maʿālim Uṣūl al-Fiqh — al-Jawzū",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "nazm-al-waraqat",
+          "science": "usul_qawaid",
+          "stage": 2,
+          "subScienceId": "usul",
+          "title": "Naẓm al-Waraqāt",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "qawa-id-al-usul-wa-ma-aqid-al-fusul",
+          "science": "usul_qawaid",
+          "stage": 3,
+          "subScienceId": "usul",
+          "title": "Qawāʿid al-Uṣūl wa Maʿāqid al-Fuṣūl",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "dhakhirat-al-usuliyyin-fi-usul-al-fiqh",
+          "science": "usul_qawaid",
+          "stage": 3,
+          "subScienceId": "usul",
+          "title": "Dhākhirat al-Uṣūliyyīn fī Uṣūl al-Fiqh",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "i-lam-al-muwaqqi-in-ibn-al-qayyim",
+          "science": "usul_qawaid",
+          "stage": 4,
+          "subScienceId": "usul",
+          "title": "Iʿlām al-Muwaqqiʿīn — Ibn al-Qayyim",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "mukhtasar-at-tahrir-ibn-al-futooh",
+          "science": "usul_qawaid",
+          "stage": 4,
+          "subScienceId": "usul",
+          "title": "Mukhtaṣar at-Taḥrīr — Ibn al-Futooh",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-qawa-id-al-fiqhiyyah-ibn-sa-di-poem-explanation",
+          "science": "usul_qawaid",
+          "stage": 1,
+          "subScienceId": "qawaid",
+          "title": "Al-Qawāʿid al-Fiqhiyyah — Ibn Saʿdī poem & explanation",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "al-qawa-id-al-fiqhiyyah-ibn-uthaymin-explanation",
+          "science": "usul_qawaid",
+          "stage": 2,
+          "subScienceId": "qawaid",
+          "title": "Al-Qawāʿid al-Fiqhiyyah — Ibn ʿUthaymīn explanation",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "five-major-qawa-id-with-ibn-taymiyyah-s-perspective",
+          "science": "usul_qawaid",
+          "stage": 2,
+          "subScienceId": "qawaid",
+          "title": "Five major qawāʿid with Ibn Taymiyyah's perspective",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "tahrir-al-fawa-id-ibn-rajab",
+          "science": "usul_qawaid",
+          "stage": 3,
+          "subScienceId": "qawaid",
+          "title": "Taḥrīr al-Fawā'id — Ibn Rajab",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-ashbah-wa-an-naza-ir-ibn-nujaym-as-suyuti",
+          "science": "usul_qawaid",
+          "stage": 4,
+          "subScienceId": "qawaid",
+          "title": "Al-Ashbāh wa an-Naẓā'ir — Ibn Nujaym / as-Suyūṭī",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        },
+        {
+          "id": "al-qawa-id-wa-al-fawa-id-al-usuliyyah-ibn-al-lahham",
+          "science": "usul_qawaid",
+          "stage": 4,
+          "subScienceId": "qawaid",
+          "title": "Al-Qawāʿid wa al-Fawā'id al-Uṣūliyyah — Ibn al-Laḥḥām",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        }
+      ],
+      "subSciences": [
+        {
+          "id": "usul",
+          "title": "Uṣūl al-Fiqh"
+        },
+        {
+          "id": "qawaid",
+          "title": "Qawāʿid Fiqhiyyah"
+        }
+      ]
     },
     {
       "id": "hadith_mustalah",
       "title": "Ḥadīth & Muṣṭalaḥ",
       "arabicTitle": "الحَدِيث وَمُصْطَلَحُهُ",
       "description": "Prophetic traditions and the sciences of transmission.",
-      "books": []
+      "books": [
+        {
+          "id": "al-arba-un-an-nawawiyyah-ibn-rajab-s-addition",
+          "science": "hadith_mustalah",
+          "stage": 1,
+          "subScienceId": "hadith",
+          "title": "Al-Arbaʿūn an-Nawawiyyah + Ibn Rajab's addition",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "jami-al-ulum-wa-l-hikam-ibn-rajab-explanation",
+          "science": "hadith_mustalah",
+          "stage": 1,
+          "subScienceId": "hadith",
+          "title": "Jāmiʿ al-ʿUlūm wa-l-Ḥikam — Ibn Rajab (explanation)",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "umdat-al-ahkam-abd-al-ghani-al-maqdisi",
+          "science": "hadith_mustalah",
+          "stage": 2,
+          "subScienceId": "hadith",
+          "title": "ʿUmdat al-Aḥkām — ʿAbd al-Ghanī al-Maqdisī",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "taysir-al-allam-sharh-umdat-al-ahkam",
+          "science": "hadith_mustalah",
+          "stage": 2,
+          "subScienceId": "hadith",
+          "title": "Taysīr al-ʿAllām sharḥ ʿUmdat al-Aḥkām",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "bulugh-al-maram-ibn-hajar",
+          "science": "hadith_mustalah",
+          "stage": 3,
+          "subScienceId": "hadith",
+          "title": "Bulūgh al-Marām — Ibn Ḥajar",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "tawdih-al-ahkam-sharh-bulugh-al-maram-al-bassam",
+          "science": "hadith_mustalah",
+          "stage": 3,
+          "subScienceId": "hadith",
+          "title": "Tawḍīḥ al-Aḥkām sharḥ Bulūgh al-Marām — al-Bassām",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "subul-as-salam-as-san-ani",
+          "science": "hadith_mustalah",
+          "stage": 4,
+          "subScienceId": "hadith",
+          "title": "Subul as-Salām — aṣ-Ṣanʿānī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-bayquniyyah",
+          "science": "hadith_mustalah",
+          "stage": 1,
+          "subScienceId": "mustalah",
+          "title": "Al-Bayqūniyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "taysir-mustalah-al-hadith-mahmud-al-tahhan",
+          "science": "hadith_mustalah",
+          "stage": 1,
+          "subScienceId": "mustalah",
+          "title": "Taysīr Muṣṭalaḥ al-Ḥadīth — Maḥmūd al-Ṭaḥḥān",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "mustalah-al-hadith-ibn-uthaymin",
+          "science": "hadith_mustalah",
+          "stage": 2,
+          "subScienceId": "mustalah",
+          "title": "Muṣṭalaḥ al-Ḥadīth — Ibn ʿUthaymīn",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "nuzhat-an-nazar-ibn-hajar",
+          "science": "hadith_mustalah",
+          "stage": 2,
+          "subScienceId": "mustalah",
+          "title": "Nuzhat an-Naẓar — Ibn Ḥajar",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-muqizah-adh-dhahabi",
+          "science": "hadith_mustalah",
+          "stage": 3,
+          "subScienceId": "mustalah",
+          "title": "Al-Mūqiẓah — adh-Dhahabī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "irshad-tullab-al-haqa-iq-an-nawawi",
+          "science": "hadith_mustalah",
+          "stage": 3,
+          "subScienceId": "mustalah",
+          "title": "Irshād Ṭullāb al-Ḥaqā'iq — an-Nawawī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "qasb-as-sukkar-az-zarkashi",
+          "science": "hadith_mustalah",
+          "stage": 3,
+          "subScienceId": "mustalah",
+          "title": "Qaṣb as-Sukkar — az-Zarkashī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "ulum-al-hadith-ibn-as-salah",
+          "science": "hadith_mustalah",
+          "stage": 4,
+          "subScienceId": "mustalah",
+          "title": "ʿUlūm al-Ḥadīth — Ibn aṣ-Ṣalāḥ",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "tadrib-ar-rawi-as-suyuti",
+          "science": "hadith_mustalah",
+          "stage": 4,
+          "subScienceId": "mustalah",
+          "title": "Tadrīb ar-Rāwī — as-Suyūṭī",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        },
+        {
+          "id": "fath-al-mughith-as-sakhawi",
+          "science": "hadith_mustalah",
+          "stage": 4,
+          "subScienceId": "mustalah",
+          "title": "Fatḥ al-Mughīth — as-Sakhāwī",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        }
+      ],
+      "subSciences": [
+        {
+          "id": "hadith",
+          "title": "Ḥadīth"
+        },
+        {
+          "id": "mustalah",
+          "title": "Muṣṭalaḥ al-Ḥadīth"
+        }
+      ]
     },
     {
       "id": "tafsir_ulum",
       "title": "Tafsīr & ʿUlūm al-Qurʾān",
       "arabicTitle": "التَّفْسِير وَعُلُومُ الْقُرْآن",
       "description": "Qurʾānic exegesis and its foundational sciences.",
-      "books": []
+      "books": [
+        {
+          "id": "tafsir-as-sa-di-taysir-al-karim-ar-rahman",
+          "science": "tafsir_ulum",
+          "stage": 1,
+          "subScienceId": "tafsir",
+          "title": "Tafsīr as-Saʿdī — Taysīr al-Karīm ar-Raḥmān",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-misbah-al-munir-as-sa-di",
+          "science": "tafsir_ulum",
+          "stage": 2,
+          "subScienceId": "tafsir",
+          "title": "Al-Miṣbāḥ al-Munīr — as-Saʿdī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "tafsir-al-baghawi-ma-alim-at-tanzil",
+          "science": "tafsir_ulum",
+          "stage": 3,
+          "subScienceId": "tafsir",
+          "title": "Tafsīr al-Baghawī — Maʿālim at-Tanzīl",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "tafsir-ibn-kathir",
+          "science": "tafsir_ulum",
+          "stage": 3,
+          "subScienceId": "tafsir",
+          "title": "Tafsīr Ibn Kathīr",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "ahkam-al-qur-an-ibn-al-arabi-or-al-qurtubi",
+          "science": "tafsir_ulum",
+          "stage": 4,
+          "subScienceId": "tafsir",
+          "title": "Aḥkām al-Qurʾān — Ibn al-ʿArabī or al-Qurṭubī",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        },
+        {
+          "id": "muqaddimat-at-tafsir-commentary-ibn-uthaymin",
+          "science": "tafsir_ulum",
+          "stage": 1,
+          "subScienceId": "ulum",
+          "title": "Muqaddimat at-Tafsīr commentary — Ibn ʿUthaymīn",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-qawa-id-al-hisan-li-tafsir-al-qur-an-as-sa-di",
+          "science": "tafsir_ulum",
+          "stage": 2,
+          "subScienceId": "ulum",
+          "title": "Al-Qawāʿid al-Ḥisān li-Tafsīr al-Qurʾān — as-Saʿdī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "asbab-an-nuzul-al-wahidi",
+          "science": "tafsir_ulum",
+          "stage": 2,
+          "subScienceId": "ulum",
+          "title": "Asbāb an-Nuzūl — al-Wāḥidī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "at-tafsir-wa-al-mufassirun-adh-dhahabi",
+          "science": "tafsir_ulum",
+          "stage": 3,
+          "subScienceId": "ulum",
+          "title": "At-Tafsīr wa al-Mufassirūn — adh-Dhahabī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "imta-dhawi-al-irfan-al-jabiri-al-tahiri",
+          "science": "tafsir_ulum",
+          "stage": 4,
+          "subScienceId": "ulum",
+          "title": "Imtāʿ Dhawī al-ʿIrfān — al-Jābirī & al-Ṭāhirī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        }
+      ],
+      "subSciences": [
+        {
+          "id": "tafsir",
+          "title": "Tafsīr"
+        },
+        {
+          "id": "ulum",
+          "title": "ʿUlūm al-Qurʾān"
+        }
+      ]
     },
     {
       "id": "arabic_language",
       "title": "Arabic Language",
       "arabicTitle": "اللُّغَة العَرَبِيَّة",
       "description": "Arabic grammar, morphology, and language foundations.",
-      "books": []
+      "books": [
+        {
+          "id": "al-ajurrumiyyah",
+          "science": "arabic_language",
+          "stage": 1,
+          "subScienceId": "nahw",
+          "title": "Al-Ājurrūmiyyah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "mulhat-al-i-rab-al-hariri",
+          "science": "arabic_language",
+          "stage": 2,
+          "subScienceId": "nahw",
+          "title": "Mulḥat al-Iʿrāb — al-Ḥarīrī",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "ad-durrah-al-yatimah",
+          "science": "arabic_language",
+          "stage": 2,
+          "subScienceId": "nahw",
+          "title": "Ad-Durrah al-Yatīmah",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "sharh-qatr-an-nada-ibn-hisham",
+          "science": "arabic_language",
+          "stage": 3,
+          "subScienceId": "nahw",
+          "title": "Sharḥ Qaṭr an-Nadā — Ibn Hishām",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "alfiyyat-ibn-malik",
+          "science": "arabic_language",
+          "stage": 4,
+          "subScienceId": "nahw",
+          "title": "Alfiyyat Ibn Mālik",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "sharh-ibn-aqil",
+          "science": "arabic_language",
+          "stage": 4,
+          "subScienceId": "nahw",
+          "title": "Sharḥ Ibn ʿAqīl",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "introduction-to-arabic-morphology-with-a-teacher",
+          "science": "arabic_language",
+          "stage": 1,
+          "subScienceId": "sarf",
+          "title": "Introduction to Arabic morphology with a teacher",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "lamiyyat-al-af-al-ibn-malik",
+          "science": "arabic_language",
+          "stage": 2,
+          "subScienceId": "sarf",
+          "title": "Lāmiyyat al-Afʿāl — Ibn Mālik",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "tasrif-al-izzi",
+          "science": "arabic_language",
+          "stage": 2,
+          "subScienceId": "sarf",
+          "title": "Taṣrīf al-ʿIzzī",
+          "arabicTitle": "",
+          "subtitle": "Memorize",
+          "languages": {}
+        },
+        {
+          "id": "shadha-al-arf-fi-fann-as-sarf-al-hamalawi",
+          "science": "arabic_language",
+          "stage": 3,
+          "subScienceId": "sarf",
+          "title": "Shadhā al-ʿArf fī Fann aṣ-Ṣarf — al-Ḥamalāwī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "advanced-sarf-applied-through-classical-text-reading",
+          "science": "arabic_language",
+          "stage": 4,
+          "subScienceId": "sarf",
+          "title": "Advanced ṣarf applied through classical text reading",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "introduction-to-balaghah-teacher-led",
+          "science": "arabic_language",
+          "stage": 1,
+          "subScienceId": "balagha",
+          "title": "Introduction to balāghah — teacher-led",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "balaghah-explanation-ibn-uthaymin",
+          "science": "arabic_language",
+          "stage": 2,
+          "subScienceId": "balagha",
+          "title": "Balāghah explanation — Ibn ʿUthaymīn",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "jawhar-al-maknun-al-akhdari-with-explanation",
+          "science": "arabic_language",
+          "stage": 3,
+          "subScienceId": "balagha",
+          "title": "Jawhar al-Maknūn — al-Akhḍarī with explanation",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "apply-balaghah-analysis-to-qur-an-and-poetry",
+          "science": "arabic_language",
+          "stage": 4,
+          "subScienceId": "balagha",
+          "title": "Apply balāghah analysis to Qurʾān and poetry",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "rawdat-al-uqala-ibn-hibban",
+          "science": "arabic_language",
+          "stage": 1,
+          "subScienceId": "adab",
+          "title": "Rawḍat al-ʿUqalā' — Ibn Ḥibbān",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        },
+        {
+          "id": "jawahir-al-adab-al-hashimi",
+          "science": "arabic_language",
+          "stage": 2,
+          "subScienceId": "adab",
+          "title": "Jawāhir al-Adab — al-Hāshimī",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "al-mu-allaqat-the-seven-pre-islamic-odes",
+          "science": "arabic_language",
+          "stage": 3,
+          "subScienceId": "adab",
+          "title": "Al-Muʿallaqāt — the seven pre-Islamic odes",
+          "arabicTitle": "",
+          "subtitle": "Study",
+          "languages": {}
+        },
+        {
+          "id": "maqamat-al-hariri",
+          "science": "arabic_language",
+          "stage": 4,
+          "subScienceId": "adab",
+          "title": "Maqāmāt al-Ḥarīrī",
+          "arabicTitle": "",
+          "subtitle": "Reading",
+          "languages": {}
+        }
+      ],
+      "subSciences": [
+        {
+          "id": "nahw",
+          "title": "Naḥw"
+        },
+        {
+          "id": "sarf",
+          "title": "Ṣarf"
+        },
+        {
+          "id": "balagha",
+          "title": "Balāghah"
+        },
+        {
+          "id": "adab",
+          "title": "Adab"
+        }
+      ]
     }
   ],
   "schemaVersion": 1
