@@ -119,3 +119,9 @@ export function getPdfFilename(pdf: PDFSource): string {
   const segment = clean.split("/").filter(Boolean).pop();
   return segment ? decodeURIComponent(segment) : pdf.filename ?? "document.pdf";
 }
+
+/** Stable per-edition annotation identity; unlike filenames, this cannot collide across books. */
+export function getPdfDocumentId(scienceId: string, bookId: string, language: StudyLanguage, pdf: PDFSource): string {
+  const asset = pdf.previewUrl || pdf.viewUrl || pdf.filename || "unnamed-pdf";
+  return [scienceId, bookId, language, asset].join("::");
+}
