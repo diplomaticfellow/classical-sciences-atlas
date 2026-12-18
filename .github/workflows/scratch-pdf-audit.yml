@@ -137,7 +137,8 @@ jobs:
             const file = path.join(dir, name);
             try {
               const bytes = new Uint8Array(fs.readFileSync(file));
-              const doc = await getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false, verbosity: 0 }).promise;
+              const task = getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false, verbosity: 0 });
+            const doc = await task.promise;
               const pages = [...new Set([1, Math.max(1, Math.ceil(doc.numPages / 2)), doc.numPages])];
               const samples = [];
               for (const n of pages) {
@@ -146,7 +147,7 @@ jobs:
                 samples.push({ page: n, operatorCount: ops.fnArray.length });
               }
               result.push({ file: name, status: "PASS", numPages: doc.numPages, samples });
-              await doc.destroy();
+              await task.destroy();
             } catch (error) {
               result.push({ file: name, status: "FAIL", error: String(error?.stack || error) });
             }
@@ -183,9 +184,10 @@ jobs:
           const base = "http://127.0.0.1:4173";
           const good = "/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf";
           const bad = good.replaceAll("%", "%25");
-          const loaded = await getDocument({ url: base + good, useSystemFonts: true, isEvalSupported: false, verbosity: 0 }).promise;
+          const task = getDocument({ url: base + good, useSystemFonts: true, isEvalSupported: false, verbosity: 0 });
+          const loaded = await task.promise;
           console.log("PDF.js fetched stored URL successfully:", loaded.numPages, "pages");
-          await loaded.destroy();
+          await task.destroy();
           try {
             await getDocument({ url: base + bad, verbosity: 0 }).promise;
             throw new Error("Unexpectedly loaded the double-encoded URL");
@@ -194,6 +196,9 @@ jobs:
             console.log("PDF.js rejected the double-encoded URL as expected:", String(error).slice(0, 300));
           }
           NODE
+          echo "GitHub delivery comparison (raw file vs blob HTML):"
+          curl -sS -L -o /dev/null -w 'RAW STATUS:%{http_code} CONTENT_TYPE:%{content_type} SIZE:%{size_download}\n' 'https://raw.githubusercontent.com/diplomaticfellow/classical-sciences-atlas/main/public/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf'
+          curl -sS -L -o /dev/null -w 'BLOB STATUS:%{http_code} CONTENT_TYPE:%{content_type} SIZE:%{size_download}\n' 'https://github.com/diplomaticfellow/classical-sciences-atlas/blob/main/public/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf'
           echo "Vite log:"
           cat /tmp/vite.log
           kill "$(cat /tmp/vite.pid)" || true
