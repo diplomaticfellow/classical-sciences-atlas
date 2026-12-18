@@ -601,7 +601,8 @@ export function PDFPageCanvas({
                     data-annot-control
                     value={editText}
                     onChange={(event) => setEditText(event.target.value)}
-                    style={{ fontSize: `${(item.fontSize ?? 11) * zoom}px` }}\n                    className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] text-[11px] leading-snug outline-none ${/[\u0600-\u06FF]/.test(editText) ? "font-arabic" : "font-body"}`}
+                    style={{ fontSize: `${(item.fontSize ?? 11) * zoom}px` }}
+                    className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] text-[11px] leading-snug outline-none ${/[\u0600-\u06FF]/.test(editText) ? "font-arabic" : "font-body"}`}
                     aria-label="Edit text box content"
                   />
                   <div className="flex justify-end gap-1 pt-1">
@@ -667,7 +668,8 @@ export function PDFPageCanvas({
               onChange={(event) => setDraftText(event.target.value)}
               placeholder="Write on the page..."
               dir={/[\u0600-\u06FF]/.test(draftText) ? "rtl" : "auto"}
-              style={{ fontSize: `${11 * zoom}px` }}\n              className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] placeholder-[#362822]/60 text-[11px] leading-snug outline-none py-1 ${/[\u0600-\u06FF]/.test(draftText) ? "font-arabic" : "font-body"}`}
+              style={{ fontSize: `${11 * zoom}px` }}
+              className={`w-full flex-1 min-h-0 resize-none bg-transparent text-[#19130F] placeholder-[#362822]/60 text-[11px] leading-snug outline-none py-1 ${/[\u0600-\u06FF]/.test(draftText) ? "font-arabic" : "font-body"}`}
             />
             {playerReady && (
               <label className="inline-flex items-center gap-1.5 text-[9px] font-body text-[#362822] cursor-pointer flex-shrink-0">
