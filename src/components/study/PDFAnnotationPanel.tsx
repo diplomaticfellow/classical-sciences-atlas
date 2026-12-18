@@ -101,7 +101,7 @@ export function PDFAnnotationPanel({
   const [showMarksList, setShowMarksList] = useState<boolean>(false);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const pinchStateRef = useRef<{ distance: number; zoom: number } | null>(null);
+  const pinchStateRef = useRef<{ distance: number } | null>(null);
 
   // Two-finger pinch on touchscreens and pinch gestures from trackpads both control PDF zoom.
   useEffect(() => {
@@ -109,22 +109,25 @@ export function PDFAnnotationPanel({
     if (!root) return;
 
     const distance = (touches: TouchList) => {
-      const dx = touches[0].clientX - touches[1].clientX;
-      const dy = touches[0].clientY - touches[1].clientY;
-      return Math.hypot(dx, dy);
+      const first = touches.item(0);
+      const second = touches.item(1);
+      if (!first || !second) return 0;
+      return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
     };
     const onTouchStart = (event: TouchEvent) => {
       if (event.touches.length === 2) {
-        pinchStateRef.current = { distance: distance(event.touches), zoom };
+        pinchStateRef.current = { distance: distance(event.touches) };
       }
     };
     const onTouchMove = (event: TouchEvent) => {
       if (event.touches.length !== 2 || !pinchStateRef.current) return;
       event.preventDefault();
       const nextDistance = distance(event.touches);
-      const start = pinchStateRef.current;
-      const nextZoom = Math.max(0.6, Math.min(2.4, start.zoom * (nextDistance / start.distance)));
-      setZoom(+nextZoom.toFixed(2));
+      const previousDistance = pinchStateRef.current.distance;
+      if (previousDistance <= 0 || nextDistance <= 0) return;
+      pinchStateRef.current.distance = nextDistance;
+      const factor = nextDistance / previousDistance;
+      setZoom((current) => Math.max(0.6, Math.min(2.4, +(current * factor).toFixed(2))));
     };
     const onTouchEnd = (event: TouchEvent) => {
       if (event.touches.length < 2) pinchStateRef.current = null;
@@ -147,7 +150,7 @@ export function PDFAnnotationPanel({
       root.removeEventListener("touchcancel", onTouchEnd);
       root.removeEventListener("wheel", onWheel);
     };
-  }, [zoom]);
+  }, []);
   const pageRefs = useRef<Map<number, HTMLDivElement>>(new Map());
 
   const registerPageElement = useCallback((pageNumber: number, el: HTMLDivElement | null) => {
