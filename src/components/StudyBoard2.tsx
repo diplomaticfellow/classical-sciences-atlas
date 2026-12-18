@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { ArrowLeft } from "lucide-react";
-import { getPdfFilename, type BookLanguageData, type PDFSource, type StudyLanguage } from "@/data/curriculum";
+import { getPdfDocumentId, getPdfFilename, type BookLanguageData, type PDFSource, type StudyLanguage } from "@/data/curriculum";
 import {
   useStudyState,
   type CompletionKey,
@@ -60,6 +60,7 @@ export function StudyBoard2({
     updateTimestampedNote,
     deleteTimestampedNote,
     getPDFAnnotationsByFile,
+    migratePDFAnnotationsToDocument,
     addPDFAnnotationByFile,
     updatePDFAnnotationByFile,
     deletePDFAnnotationByFile,
@@ -225,7 +226,15 @@ export function StudyBoard2({
     }),
   ).length;
   const activePdfFilename = activePdf ? getPdfFilename(activePdf) : null;
-  const pdfAnnotations = activePdfFilename ? getPDFAnnotationsByFile(activePdfFilename) : [];
+  const annotationStorageKey = activePdf ? getPdfDocumentId(scienceId, bookId, language, activePdf) : null;
+  useEffect(() => {
+    if (annotationStorageKey && activePdfFilename) {
+      migratePDFAnnotationsToDocument(annotationStorageKey, activePdfFilename);
+    }
+  }, [annotationStorageKey, activePdfFilename, migratePDFAnnotationsToDocument]);
+  const pdfAnnotations = annotationStorageKey
+    ? getPDFAnnotationsByFile(annotationStorageKey)
+    : activePdfFilename ? getPDFAnnotationsByFile(activePdfFilename) : [];
 
   const handleLanguageChange = (nextLang: "en" | "ar") => {
     if (nextLang === language) return;
@@ -329,11 +338,11 @@ export function StudyBoard2({
       currentLessonNumber={currentLesson?.lesson ?? 1}
       currentLessonTitle={currentLesson?.title ?? ""}
       annotations={pdfAnnotations}
-      onAddAnnotation={addPDFAnnotationByFile}
-      onUpdateAnnotation={updatePDFAnnotationByFile}
-      onDeleteAnnotation={deletePDFAnnotationByFile}
-      onUndoAnnotation={undoLastPDFAnnotationByFile}
-      onClearAnnotations={clearPDFAnnotationsByFile}
+      onAddAnnotation={(_filename, input) => addPDFAnnotationByFile(annotationStorageKey ?? _filename, input)}
+      onUpdateAnnotation={(_filename, id, updates) => updatePDFAnnotationByFile(annotationStorageKey ?? _filename, id, updates)}
+      onDeleteAnnotation={(_filename, id) => deletePDFAnnotationByFile(annotationStorageKey ?? _filename, id)}
+      onUndoAnnotation={(_filename) => undoLastPDFAnnotationByFile(annotationStorageKey ?? _filename)}
+      onClearAnnotations={(_filename) => clearPDFAnnotationsByFile(annotationStorageKey ?? _filename)}
       onJumpToLectureTimestamp={handleJumpFromPDFAnnotation}
       notesCollapsed={notesCollapsed}
       onToggleNotes={() => setNotesCollapsed(false)}
