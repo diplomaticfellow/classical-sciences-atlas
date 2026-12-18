@@ -182,7 +182,7 @@ export function PDFPageCanvas({
 
   const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (activeTool === "select") return;
-    if ((event.target as HTMLElement).closest("[data-annot-control]")) return;
+    if ((event.target as HTMLElement).closest("[data-annot-ui]")) return;
 
     const point = getRelativeCoords(event.clientX, event.clientY);
     try {
@@ -361,7 +361,7 @@ export function PDFPageCanvas({
   const underlines = annotations.filter((item) => item.type === "underline");
 
   const startMove = (event: React.PointerEvent<HTMLDivElement>, item: PDFTextAnnotation) => {
-    if (activeTool !== "select" || editingTextId === item.id || (event.target as HTMLElement).closest("[data-annot-ui]")) return;
+    if (activeTool !== "select" || editingTextId === item.id || (event.target as HTMLElement).closest("[data-annot-control]")) return;
     event.preventDefault();
     event.stopPropagation();
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* pointer capture fallback */ }
@@ -558,7 +558,7 @@ export function PDFPageCanvas({
                   )}
                   {selected && (
                     <>
-                      <div className="inline-flex items-center gap-0.5" data-annot-ui>
+                      <div className="inline-flex items-center gap-0.5" data-annot-ui data-annot-control>
                         <button type="button" onClick={(event) => { event.stopPropagation(); onUpdateText(item.id, { fontSize: Math.max(7, (item.fontSize ?? 11) - 1) }); }} className="px-1 text-[10px] text-[#362822] hover:text-[#710912] cursor-pointer" aria-label="Decrease text size" title="Decrease text size">A−</button>
                         <span className="text-[8px] text-[#362822] tabular-nums">{item.fontSize ?? 11}px</span>
                         <button type="button" onClick={(event) => { event.stopPropagation(); onUpdateText(item.id, { fontSize: Math.min(36, (item.fontSize ?? 11) + 1) }); }} className="px-1 text-[10px] text-[#362822] hover:text-[#710912] cursor-pointer" aria-label="Increase text size" title="Increase text size">A+</button>
