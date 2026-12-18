@@ -110,9 +110,11 @@ export function getTotalAqidahLessons(): number {
 }
 
 export function getPdfFilename(pdf: PDFSource): string {
-  if (pdf.filename) return pdf.filename;
+  // The stored filename must describe the actual asset being rendered.
+  // Prefer the URL basename so a renamed/replaced public PDF cannot leave
+  // the viewer label or annotation storage key pointing at an obsolete file.
   const raw = pdf.previewUrl || pdf.viewUrl;
   const clean = raw.split("#")[0]?.split("?")[0] ?? raw;
   const segment = clean.split("/").filter(Boolean).pop();
-  return segment ? decodeURIComponent(segment) : "document.pdf";
+  return segment ? decodeURIComponent(segment) : pdf.filename ?? "document.pdf";
 }

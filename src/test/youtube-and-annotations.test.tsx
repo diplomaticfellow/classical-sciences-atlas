@@ -197,6 +197,17 @@ describe("useStudyState3 normalized PDF annotations keyed by filename", () => {
   });
 });
 
+describe("Aqeedah language PDF assets", () => {
+  it("uses the replacement public PDF for the Arabic viewer and annotation key", () => {
+    const book = getAqidahScience()!.books[0]!;
+    const arabicPdf = book.languages.arabic!.pdf;
+
+    expect(arabicPdf.previewUrl).toBe("/pdfs/usul al thalathah.pdf");
+    expect(arabicPdf.viewUrl).toBe("/pdfs/usul al thalathah.pdf");
+    expect(getPdfFilename(arabicPdf)).toBe("usul al thalathah.pdf");
+  });
+});
+
 describe("pdf-lib export (buildAnnotatedPdfBytes)", () => {
   it("draws normalized highlights, underlines, and comments (including non-ASCII) into a valid PDF", async () => {
     const doc = await PDFDocument.create();
