@@ -47,9 +47,12 @@ fi
 
 work_dirs=()
 cleanup() {
-  for dir in "${work_dirs[@]:-}"; do
-    [[ -n "$dir" && -d "$dir" ]] && rm -rf -- "$dir"
+  for dir in "${work_dirs[@]}"; do
+    if [[ -n "$dir" && -d "$dir" ]]; then
+      rm -rf -- "$dir"
+    fi
   done
+  return 0
 }
 trap cleanup EXIT
 
