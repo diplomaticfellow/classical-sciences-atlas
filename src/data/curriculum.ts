@@ -121,7 +121,8 @@ export function getPdfFilename(pdf: PDFSource): string {
 }
 
 /** Stable per-edition annotation identity; unlike filenames, this cannot collide across books. */
-export function getPdfDocumentId(scienceId: string, bookId: string, language: StudyLanguage, pdf: PDFSource): string {
+export function getPdfDocumentId(scienceId: string, bookId: string, language: StudyLanguage | LanguageCode, pdf: PDFSource): string {
   const asset = pdf.previewUrl || pdf.viewUrl || pdf.filename || "unnamed-pdf";
-  return [scienceId, bookId, language, asset].join("::");
+  const normalizedLanguage = language === "en" ? "english" : language === "ar" ? "arabic" : language;
+  return [scienceId, bookId, normalizedLanguage, asset].join("::");
 }
