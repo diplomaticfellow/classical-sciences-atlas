@@ -343,8 +343,8 @@ export function StudyBoard2({
     </div>
   );
 
-  const lessonsNode = (
-    {currentTrack ? <LessonsPanel
+  const lessonsNode = currentTrack ? (
+    <LessonsPanel
       lessons={currentTrack.lessons}
       activeLessonIndex={lessonIndex}
       isLessonCompleted={(lessonNumber) =>
@@ -362,7 +362,9 @@ export function StudyBoard2({
         if (currentLesson) toggleLessonComplete(completionKey);
       }}
       compact
-    /> : <div className="border border-dashed border-[#362822] bg-[#14100E] p-5 text-center text-xs text-[#EFE5D2]/55">No lecture tracks are registered for this book yet. Add language tracks to curriculum.json to enable lessons and video playback.</div>}
+    />
+  ) : (
+    <div className="border border-dashed border-[#362822] bg-[#14100E] p-5 text-center text-xs text-[#EFE5D2]/55">No lecture tracks are registered for this book yet. Add language tracks to curriculum.json to enable lessons and video playback.</div>
   );
 
   return (
