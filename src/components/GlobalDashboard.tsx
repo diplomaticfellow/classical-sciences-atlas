@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { StudyArchive } from "./StudyArchive";
 import {
   Activity,
   ArrowRight,
@@ -22,7 +23,7 @@ import {
   type ScienceData,
 } from "@/data/curriculum";
 
-type DashboardSection = "dashboard" | "notes" | "subjects" | "settings";
+type DashboardSection = "dashboard" | "notes" | "subjects" | "archive" | "settings";
 
 interface GlobalDashboardProps {
   onClose: () => void;
@@ -132,7 +133,8 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
 
   const navItems: { id: DashboardSection; label: string; icon: React.ReactNode }[] = [
     { id: "dashboard", label: "Dashboard", icon: <Home size={16} /> },
-    { id: "notes", label: "My Notes / Annotations", icon: <StickyNote size={16} /> },
+    { id: "archive", label: "My Study Archive", icon: <LibraryBig size={16} /> },
+    { id: "notes", label: "Lesson Notes & Annotations", icon: <StickyNote size={16} /> },
     { id: "subjects", label: "Subjects / Sciences", icon: <LibraryBig size={16} /> },
     { id: "settings", label: "Settings", icon: <Settings2 size={16} /> },
   ];
@@ -340,7 +342,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
             </div>
           )}
 
-          {section === "notes" && (
+          {section === "archive" && <StudyArchive sciences={sciences} onOpenBook={(scienceId, bookId) => onOpenScience(scienceId, false, bookId)} />}\n\n          {section === "notes" && (
             <div className="dashboard-content space-y-5">
               <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <article className="dashboard-stat-card"><span className="dashboard-stat-card__label"><FileText size={14} /> General notes</span><div className="dashboard-stat-card__value">{generalNotesCount}</div></article>
