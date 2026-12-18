@@ -1,0 +1,189 @@
+name: Scratch PDF integrity audit
+
+on:
+  push:
+    branches:
+      - audit/pdf-integrity-20261218
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install PDF diagnostics
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qpdf poppler-utils mupdf-tools python3-pil
+      - name: Inspect binary integrity, metadata, streams and render sample pages
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p audit-output/rendered
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib, json, re, subprocess, sys
+          from PIL import Image
+
+          root = Path("public/pdfs/aqidah/Stage 1")
+          files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() == ".pdf")
+          if not files:
+              raise SystemExit(f"No PDFs found under {root}")
+          report = []
+          index = 0
+
+          def run(args):
+              p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+              return p.returncode, p.stdout.strip()
+
+          for path in files:
+              index += 1
+              data = path.read_bytes()
+              tracked_rc, tracked_out = run(["git", "ls-files", "--error-unmatch", str(path)])
+              attr_rc, attr_out = run(["git", "check-attr", "filter", "--", str(path)])
+              is_lfs = data.startswith(b"version https://git-lfs.github.com/spec/v1")
+              starts_pdf = data.startswith(b"%PDF-")
+              has_eof = b"%%EOF" in data[-4096:]
+              pdfinfo_rc, pdfinfo = run(["pdfinfo", str(path)])
+              match = re.search(r"^Pages:\s+(\d+)", pdfinfo, re.M)
+              pages = int(match.group(1)) if match else 0
+              qpdf_rc, qpdf_out = run(["qpdf", "--check", str(path)])
+              images_rc, images_out = run(["pdfimages", "-list", str(path)])
+              text_rc, text_out = run(["pdftotext", "-layout", str(path), "-"])
+              text_chars = len(re.sub(r"\s+", "", text_out)) if text_rc == 0 else -1
+
+              page_samples = sorted(set([1, max(1, (pages + 1)//2), pages])) if pages else []
+              renders = []
+              pixel_stats = []
+              for page_num in page_samples:
+                  prefix = Path("audit-output/rendered") / f"pdf{index:02d}-page{page_num:04d}"
+                  rc, out = run(["pdftoppm", "-f", str(page_num), "-l", str(page_num),
+                                 "-scale-to", "1400", "-singlefile", "-png", str(path), str(prefix)])
+                  png = prefix.with_suffix(".png")
+                  renders.append({"page": page_num, "returncode": rc, "file": str(png) if png.exists() else None, "error": out[-1200:]})
+                  if png.exists():
+                      im = Image.open(png).convert("L")
+                      hist = im.histogram()
+                      total = im.width * im.height
+                      dark = sum(hist[:41]) / total
+                      near_black = sum(hist[:6]) / total
+                      near_white = sum(hist[245:]) / total
+                      mean = sum(i*n for i,n in enumerate(hist)) / total
+                      pixel_stats.append({
+                          "page": page_num, "width": im.width, "height": im.height,
+                          "mean_luminance": round(mean, 1),
+                          "dark_pixels_le_40_pct": round(dark*100, 2),
+                          "near_black_pixels_le_5_pct": round(near_black*100, 2),
+                          "near_white_pixels_ge_245_pct": round(near_white*100, 2),
+                      })
+
+              report.append({
+                  "path": str(path),
+                  "size_bytes": len(data),
+                  "extension": path.suffix or "(none)",
+                  "git_tracked": tracked_rc == 0,
+                  "git_mode": "100644" if tracked_rc == 0 else "untracked",
+                  "git_lfs_pointer": is_lfs,
+                  "git_check_attr_filter": attr_out,
+                  "starts_with_pdf_header": starts_pdf,
+                  "has_eof_marker_in_last_4096_bytes": has_eof,
+                  "sha256": hashlib.sha256(data).hexdigest(),
+                  "pdfinfo_returncode": pdfinfo_rc,
+                  "pdfinfo": pdfinfo,
+                  "page_count": pages,
+                  "qpdf_check_returncode": qpdf_rc,
+                  "qpdf_check": qpdf_out,
+                  "pdfimages_list_returncode": images_rc,
+                  "pdfimages_list": images_out,
+                  "pdftotext_returncode": text_rc,
+                  "extracted_non_whitespace_characters": text_chars,
+                  "sample_pages": page_samples,
+                  "render_results": renders,
+                  "render_pixel_stats": pixel_stats
+              })
+
+          Path("audit-output/report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          with Path("audit-output/report.txt").open("w") as out:
+              for item in report:
+                  out.write("\n" + "="*100 + "\n")
+                  out.write(f"FILE: {item['path']}\nSIZE: {item['size_bytes']} bytes | GIT TRACKED: {item['git_tracked']} | LFS POINTER: {item['git_lfs_pointer']}\n")
+                  out.write(f"HEADER: {item['starts_with_pdf_header']} | EOF MARKER: {item['has_eof_marker_in_last_4096_bytes']} | PAGES: {item['page_count']}\n")
+                  out.write(f"GIT ATTR FILTER: {item['git_check_attr_filter']}\nSHA256: {item['sha256']}\n")
+                  out.write("\nPDFINFO:\n" + item["pdfinfo"] + "\n")
+                  out.write("\nQPDF CHECK (exit " + str(item["qpdf_check_returncode"]) + "):\n" + item["qpdf_check"] + "\n")
+                  out.write("\nPDFIMAGES -LIST:\n" + item["pdfimages_list"] + "\n")
+                  out.write(f"PDFTOTEXT non-whitespace chars: {item['extracted_non_whitespace_characters']}\n")
+                  out.write("\nSAMPLED PAGE PIXEL STATS:\n" + json.dumps(item["render_pixel_stats"], indent=2) + "\n")
+          print(Path("audit-output/report.txt").read_text())
+          PY
+      - name: Run PDF.js parser/operator-list smoke test against the raw PDF bytes
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import path from "node:path";
+          import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+          const dir = "public/pdfs/aqidah/Stage 1";
+          const files = fs.readdirSync(dir).filter(f => f.toLowerCase().endsWith(".pdf")).sort();
+          const result = [];
+          for (const name of files) {
+            const file = path.join(dir, name);
+            try {
+              const bytes = new Uint8Array(fs.readFileSync(file));
+              const doc = await getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false, verbosity: 0 }).promise;
+              const pages = [...new Set([1, Math.max(1, Math.ceil(doc.numPages / 2)), doc.numPages])];
+              const samples = [];
+              for (const n of pages) {
+                const page = await doc.getPage(n);
+                const ops = await page.getOperatorList();
+                samples.push({ page: n, operatorCount: ops.fnArray.length });
+              }
+              result.push({ file: name, status: "PASS", numPages: doc.numPages, samples });
+              await doc.destroy();
+            } catch (error) {
+              result.push({ file: name, status: "FAIL", error: String(error?.stack || error) });
+            }
+          }
+          fs.writeFileSync("audit-output/pdfjs-operator-list.json", JSON.stringify(result, null, 2));
+          console.log(JSON.stringify(result, null, 2));
+          if (result.some(x => x.status === "FAIL")) process.exitCode = 1;
+          NODE
+      - name: Verify Vite public-file HTTP responses and URL encoding
+        run: |
+          npm ci
+          (npm run dev -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/vite.log 2>&1 & echo $! > /tmp/vite.pid)
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 2
+          done
+          python3 - <<'PY'
+          import json, subprocess, urllib.parse
+          data=json.load(open("src/data/stage1-aqidah-v2.json"))
+          book=next(b for s in data["sciences"] if s["id"]=="aqidah" for b in s["books"] if b["id"]=="usul-ath-thalathah")
+          for lang, item in book["languages"].items():
+              url=item["pdf"]["previewUrl"]
+              double=urllib.parse.quote(url, safe="/:?&=#") if "%" not in url else url.replace("%","%25")
+              for label, path in [("stored_encoded",url),("encodeURI_again",double)]:
+                  cmd=["curl","-sS","-o","/dev/null","-D","-","-w","STATUS:%{http_code} CONTENT_TYPE:%{content_type} SIZE:%{size_download}\n","http://127.0.0.1:4173"+path]
+                  p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                  headers=p.stdout.strip().splitlines()
+                  content=[x for x in headers if x.lower().startswith("content-type:")]
+                  status=[x for x in headers if x.startswith("STATUS:")]
+                  print(f"{lang} {label} {path}\n  {' | '.join(content+status)}")
+          PY
+          echo "Vite log:"
+          cat /tmp/vite.log
+          kill "$(cat /tmp/vite.pid)" || true
+      - name: Upload audit report and rendered page samples
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdf-audit-output
+          path: audit-output/
+          retention-days: 2
