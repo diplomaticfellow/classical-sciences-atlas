@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { BookOpen, NotebookPen, Search, Plus, Trash2, ExternalLink } from "lucide-react";
+import { BookOpen, NotebookPen, Search, Plus, Trash2 } from "lucide-react";
 import { useStudyState } from "@/hooks/useStudyState3";
 import type { ScienceData, BookData, StudyLanguage } from "@/data/curriculum";
 
@@ -42,6 +42,7 @@ export function StudyArchive({
   const [mode, setMode] = useState<"library" | "notes">("library");
   const [scienceId, setScienceId] = useState("all");
   const [stage, setStage] = useState("all");
+  const [subScienceId, setSubScienceId] = useState("all");
   const [language, setLanguage] = useState("all");
   const [query, setQuery] = useState("");
   const [notes, setNotes] = useState<PersonalNote[]>(readNotes);
@@ -58,9 +59,10 @@ export function StudyArchive({
   const filteredBooks = books.filter(({ science, book }) => {
     const matchesScience = scienceId === "all" || science.id === scienceId;
     const matchesStage = stage === "all" || String(book.stage) === stage;
+    const matchesSubScience = subScienceId === "all" || book.subScienceId === subScienceId;
     const matchesLanguage = language === "all" || Boolean(book.languages[language as StudyLanguage]);
     const haystack = [science.title, science.arabicTitle, book.title, book.arabicTitle, book.subtitle].join(" ").toLowerCase();
-    return matchesScience && matchesStage && matchesLanguage && haystack.includes(query.toLowerCase());
+    return matchesScience && matchesStage && matchesSubScience && matchesLanguage && haystack.includes(query.toLowerCase());
   });
   const filteredNotes = notes.filter((note) => {
     const matchesScience = scienceId === "all" || note.scienceId === scienceId;
@@ -96,6 +98,8 @@ export function StudyArchive({
   const noteBooks = sciences.find((science) => science.id === noteScience)?.books ?? [];
   const queryLower = query.toLowerCase();
   const globalMatches = query.trim() ? [
+    ...notes.filter((note) => [note.title, note.body, note.tags].join(" ").toLowerCase().includes(queryLower))
+      .map((note) => ({ id: "personal:" + note.id, kind: "Personal note", title: note.title, body: note.body })),
     ...Object.entries(state.generalNotes)
       .filter(([, body]) => body.toLowerCase().includes(queryLower))
       .map(([key, body]) => ({ id: "lesson:" + key, kind: "Lesson note", title: key.replaceAll(":", " · "), body })),
@@ -144,10 +148,13 @@ export function StudyArchive({
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#EFE5D2]/45"/>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search books, Arabic titles, and personal notes…" className="w-full bg-[#14100E] border border-[#362822] text-[#EFE5D2] pl-9 pr-3 py-2 text-xs outline-none focus:border-[#C28D39]"/>
         </label>
-        <select value={scienceId} onChange={(event) => setScienceId(event.target.value)} className="dashboard-filter bg-[#14100E]">
+        <select value={scienceId} onChange={(event) => { setScienceId(event.target.value); setSubScienceId("all"); }} className="dashboard-filter bg-[#14100E]">
           <option value="all">All sciences</option>{sciences.map((science) => <option key={science.id} value={science.id}>{science.title}</option>)}
         </select>
         {mode === "library" && <>
+          <select value={subScienceId} onChange={(event) => setSubScienceId(event.target.value)} className="dashboard-filter bg-[#14100E]">
+            <option value="all">All sub-sciences</option>{(sciences.find((science) => science.id === scienceId)?.subSciences ?? []).map((sub) => <option key={sub.id} value={sub.id}>{sub.title}</option>)}
+          </select>
           <select value={stage} onChange={(event) => setStage(event.target.value)} className="dashboard-filter bg-[#14100E]">
             <option value="all">All stages</option>{[1,2,3,4].map((value) => <option key={value} value={String(value)}>Stage {value}</option>)}
           </select>
@@ -174,11 +181,9 @@ export function StudyArchive({
               <p className="dashboard-overline">{science.title} · Stage {book.stage}</p>
               <div className="flex justify-between gap-3 mt-1"><div><h3 className="font-display text-lg text-[#EFE5D2]">{book.title}</h3><p className="text-xs text-[#EFE5D2]/55 mt-1">{book.subtitle}</p></div><span lang="ar" dir="rtl" className="font-arabic text-lg text-[#C28D39]">{book.arabicTitle}</span></div>
               <div className="flex flex-wrap gap-2 mt-4">
-                {editions.map((lang) => {
-                  const url = pdfUrl(book, lang);
-                  return <a key={lang} href={url || "#"} target="_blank" rel="noreferrer" onClick={(event) => { if (!url) event.preventDefault(); }} className="dashboard-language-chip inline-flex items-center gap-1">{lang === "arabic" ? "العربية" : "English"} <ExternalLink size={10}/></a>;
-                })}
-                {editions.length === 0 && <span className="text-xs text-[#EFE5D2]/45">No PDF edition registered yet.</span>}
+                {editions.map((lang) => <span key={lang} className="dashboard-language-chip">{lang === "arabic" ? "العربية" : "English"} · {book.languages[lang]?.tracks.length ?? 0} tracks</span>)}
+                {editions.length === 0 && <span className="text-xs text-[#EFE5D2]/45">No language tracks registered yet.</span>}
+                {(["arabic", "english"] as StudyLanguage[]).some((lang) => Boolean(pdfUrl(book, lang))) && <span className="text-xs text-[#EFE5D2]/45">PDF reader linked</span>}
               </div>
               <button onClick={() => onOpenBook(science.id, book.id)} className="dashboard-open-button mt-4"><BookOpen size={13}/> Open Study View <ArrowLeft size={12} className="rotate-180"/></button>
             </article>;
