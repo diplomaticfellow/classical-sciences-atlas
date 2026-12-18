@@ -2,155 +2,114 @@
 
 ## Purpose
 
-Al-Baṣīrah is a local-first study workspace for a structured curriculum in the classical Islamic sciences. It combines a curriculum catalogue, recorded lessons, personal notes, progress tracking, and study-document annotations in one responsive application.
+Al-Baṣīrah is a local-first study workspace for a structured curriculum in the classical Islamic sciences. One JSON catalogue drives the science library, stage and sub-science navigation, book dashboards, lesson Study Views, PDF reading and annotation, personal notes, progress, and global search.
 
-The project is intentionally lightweight in its runtime architecture: curriculum data and documents are stored in the repository, lesson videos are embedded from YouTube, and personal study state is persisted in the browser.
+The runtime architecture is intentionally simple: curriculum metadata and PDFs live in the repository, lectures are embedded from YouTube, and study state is persisted in the browser.
 
 ## Technology
 
-- React 19 and TypeScript
-- TanStack Start and TanStack Router
-- Vite 8
-- Tailwind CSS 4
-- TanStack Query for the application-level query client
-- Lucide React icons
-- Local browser storage for study progress and notes
-- YouTube IFrame Player API for recorded lectures
-- `pdf-lib` for exporting annotated study documents
+- React 19, TypeScript, TanStack Start and TanStack Router
+- Vite 8 and Tailwind CSS 4
+- Lucide React
+- YouTube IFrame Player API
+- PDF.js for reading, page rendering, and text search
+- pdf-lib for exporting annotated PDFs
+- Browser local storage for progress, annotations, and personal notes
 
-The repository uses npm as its package manager. `package-lock.json` is the canonical dependency lockfile.
+npm and `package-lock.json` are the package manager and canonical lockfile.
 
 ## Repository map
 
 ```text
-public/
-  favicon.svg
-  pdfs/                         # Curriculum books and study documents
+public/pdfs/                     # PDF editions referenced by curriculum.json
 src/
   components/
-    AqidahView.tsx              # 'Aqidah stages and book catalogue
-    GlobalDashboard.tsx         # Overall progress, saved notes, and resume view
-    StudyBoard2.tsx             # Main lesson workspace and language/teacher switching
+    GlobalDashboard.tsx          # Progress, notes, archive entry, and global search shortcut
+    StudyArchive.tsx             # Science library, personal notes, metadata and PDF text search
+    ScienceView.tsx              # Generic stage/sub-science/book catalogue for every science
+    StudyBoard2.tsx              # Shared lecture Study View for every book
     study/
-      LessonsPanel.tsx          # Lesson list and completion controls
-      NotesPanel.tsx             # Timestamped and general notes
-      PDFAnnotationPanel.tsx    # Document controls, annotations, and export
-      PDFPageCanvas.tsx         # Page-level annotation interaction
-      YouTubeLecturePlayer.tsx  # YouTube player lifecycle and playback status
+      LessonsPanel.tsx
+      NotesPanel.tsx
+      PDFAnnotationPanel.tsx
+      PDFPageCanvas.tsx
+      YouTubeLecturePlayer.tsx
   data/
-    curriculum.ts               # Curriculum types, catalogue, and data helpers
-    stage1-aqidah-v2.json       # Populated Stage 1 'Aqidah curriculum
+    curriculum.json              # Single canonical curriculum data source
+    curriculum.ts                # Curriculum types, lookups, and stable document IDs
   hooks/
-    useStudyState3.ts           # Persistent study state and update operations
-  lib/
-    error-capture.ts            # Server-side error capture
-    error-page.ts               # Shared server error response page
+    useStudyState3.ts            # Persistent study state and annotation migration
   routes/
-    __root.tsx                  # Application shell and root route
-    index.tsx                   # Landing page and primary application entry
+    index.tsx                    # Landing library and app entry point
   utils/
-    pdfExport.ts                # Annotated document export
-    youtubePlayer.ts            # YouTube API loading, seeking, and time formatting
-  router.tsx                    # Router and per-request query client
-  routeTree.gen.ts              # Generated TanStack route tree
-  server.ts                     # Server entry and SSR error handling
-  start.ts                      # TanStack Start middleware
-  styles.css                    # Global design tokens and application styling
+    pdfExport.ts
+    youtubePlayer.ts
+docs/
+  CURRICULUM_DATA_GUIDE.md       # JSON-only curriculum authoring instructions
 ```
 
-## Application structure
+## One data-driven curriculum
 
-### Curriculum
+`src/data/curriculum.json` is the only curriculum file that needs to be edited when adding sciences, books, languages, teachers, lecture IDs, or PDF editions.
 
-The curriculum is modelled in `src/data/stage1-aqidah-v2.json`. Each science contains books; each book can provide English and Arabic study tracks; each track contains a teacher, lessons, and optionally a teacher-specific document.
+It currently contains seven sciences and 102 book records, including the existing staged reading lists. Each science may define `subSciences`; each book defines its stage, optional `subScienceId`, metadata, and optional language records. Each language may contain lecture tracks, a PDF, or both. Each track contains a teacher label and ordered lessons with YouTube video IDs.
 
-`src/data/curriculum.ts` supplies the TypeScript interfaces, catalogue entries for sciences that are not yet populated, and helpers used by the views.
+The same `ScienceView` and `StudyBoard2` components render every science and book. No science-specific React component or route is required when adding curriculum data. New science entries automatically appear in the landing library and Study Archive. Books without lecture tracks remain catalogue entries; once tracks are added, their Study View is generated automatically. A PDF is optional and can be attached later.
 
-The populated curriculum currently includes Stage 1 'Aqidah and *Al-Uṣūl ath-Thalāthah*:
+See `docs/CURRICULUM_DATA_GUIDE.md` for the complete JSON shape and examples.
 
-- English: Shaykh Haytham Sarhan's beginner series (8 lessons) and Dr. Ṣāliḥ as-Ṣāliḥ's detailed series (43 lessons).
-- Arabic: Shaykh Ṣāliḥ Āl al-Shaykh's series (9 lessons), with the Arabic *Al-Uṣūl ath-Thalāthah* document assigned to the Arabic language track.
+## Study workspace
 
-### Study workspace
-
-`StudyBoard2` coordinates the selected book, language, teacher, lesson, lecture player, notes, and study document. The workspace includes:
+`StudyBoard2` coordinates the selected book, language, teacher, lesson, YouTube player, lesson notes, and PDF reader. It provides:
 
 - Lesson selection and completion tracking.
-- Teacher and language switching, including track-specific document selection.
-- YouTube playback, current playback time, and timestamp navigation.
-- General lesson notes and timestamped notes.
-- Document page navigation, zoom, highlights, underlines, and text annotations.
-- Annotation selection, movement, resizing, text-size adjustment, deletion, and export.
-- A dashboard for overall progress, saved notes, and resuming study.
+- Language and teacher switching.
+- Playback status, timestamp navigation, and timestamped notes.
+- General lesson notes.
+- PDF page navigation, zoom, highlights, underlines, text annotations, resizing, and export.
+- A usable lecture Study View even when a PDF has not yet been linked.
 
-The redundant full-width Previous / lesson-count / Next footer was removed. Lesson navigation remains in the Lessons panel.
+The same board is used by every book across every science.
 
-The document annotation tools default to SELECT. Text annotations can be repositioned by dragging the box, resized from its resize handle, and adjusted with A− / A+ font-size controls. Annotation position, dimensions, text, and formatting are stored with the rest of the study state.
+## Study Archive and search
 
-## Persistent state
+The dashboard's **My Study Archive** contains separate **PDF Library** and **Personal Notes** modes. Each science has a library entry and a personal-notes entry. The library supports science, sub-science, stage, and language filters and opens the shared Study View; the embedded reader is the same reader used during lecture study.
 
-`src/hooks/useStudyState3.ts` is the single source of truth for client-side study state. It stores data in browser local storage under `alBasirah_state_v4` and migrates the previous v3 format when needed.
+Personal notes support create, edit, delete, and optional science/book association. Lesson notes, timestamped notes, PDF annotations, and personal notes remain connected to the same local study data.
 
-The state includes:
+Global search is available from the dashboard and via Ctrl/⌘K. It searches science and book metadata, standalone personal notes, lesson notes, timestamped lecture notes, PDF annotations, and text extracted from registered PDF editions.
 
-- Completed lessons, keyed by science, book, track, and lesson.
-- General notes, keyed by the current study context.
-- Timestamped lecture notes.
-- Document annotations, keyed by document filename.
-- Last opened science, book, language, track, lesson, and playback position.
-- Selected curriculum stage and workspace layout preference.
+## Persistent state and annotation identity
 
-There is no application database requirement for the current study workflow. Clearing browser storage will remove locally stored progress and notes, so users should retain browser data.
+`src/hooks/useStudyState3.ts` stores state under `alBasirah_state_v4` and migrates the previous v3 format. Progress and notes are keyed by science, book, track, and lesson.
 
-## Design system
+PDF annotations use a stable key derived from science ID, book ID, language, and PDF asset URL. Existing filename-keyed annotations are copied to the stable key when the corresponding document is opened; legacy data is not deleted. Coordinates remain normalized to the page so marks stay aligned across zoom levels.
 
-The visual language is a dark editorial reading room inspired by classical bookmaking.
+All study state and standalone personal notes are currently local to the browser. They do not sync across devices. Clearing browser storage removes local progress and notes, so retain browser data or export annotated PDFs when needed.
 
-| Role | Colour |
-|---|---|
-| Background | `#0D0D0D` |
-| Crimson accent | `#710912` |
-| Espresso borders | `#362822` |
-| Parchment text | `#EFE5D2` |
-| Antique gold | `#C28D39` |
+## Asset and performance policy
 
-Typography uses system serif and sans-serif stacks, with Amiri as the preferred Arabic typeface. Shared tokens and global styles live in `src/styles.css`.
-
-## Performance and asset policy
-
-- Keep curriculum metadata in small JSON/TypeScript files; do not bundle study PDFs into JavaScript.
-- Store documents under `public/pdfs/` and reference them from curriculum data.
-- Load study documents only when their study workspace is opened; avoid preloading every document from the landing page.
-- Keep page rendering viewport-aware so long documents do not require every page to be rendered immediately.
-- Prefer appropriately compressed source documents. Rasterized pages can improve compatibility with some Arabic documents, but unnecessarily high-resolution images can make a PDF very large and slow to download.
-- Keep only interface primitives and hooks that are imported by the application; remove unused starter scaffolding. Build/validation scripts should only remain when they are part of an actively used workflow.
-- Do not add image-heavy decorative assets or large libraries to the initial landing-page bundle without a measurable benefit.
+- Keep PDF files under `public/pdfs/` and reference them using public URLs beginning with `/pdfs/`.
+- Do not bundle PDFs into JavaScript.
+- Load documents only when needed; keep page rendering viewport-aware.
+- Global PDF text search indexes registered documents on demand when a search term is entered.
+- Prefer compressed source PDFs and avoid unnecessary rasterization or excessive image resolution.
 
 ## Development
 
 Requirements: Node.js and npm.
 
 ```sh
-npm install
+npm ci
 npm run dev
-```
-
-Useful checks:
-
-```sh
-npm run lint
-npm test
 npm run build
+npm test
 ```
-
-## Repository cleanup
-
-The unused generated component-library scaffold, its generator configuration, and helper files were removed after confirming that application code does not import them. The application uses its own components and styles directly.
 
 ## Maintenance rules
 
-- Keep this file as the single canonical architecture document. Update it when the data model, application structure, or core user workflows change.
-- Keep the curriculum data and document filenames in sync.
+- Keep `curriculum.json` as the single canonical curriculum source.
+- Add content through JSON; do not create science-specific view components.
+- Keep book IDs stable after users begin saving progress and annotations.
 - Preserve the v4 local-storage schema or provide an explicit migration when changing it.
-- Keep generated files such as `src/routeTree.gen.ts` under the control of their generator.
-- Prefer small, focused dependencies and avoid committing temporary build output, local environment files, or duplicate documentation.
+- Update this document when core data structures or workflows change.
