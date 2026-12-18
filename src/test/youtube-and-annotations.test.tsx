@@ -391,3 +391,39 @@ describe("StudyBoard2 pdfjs-dist canvas + YouTube integration", () => {
     });
   });
 });
+
+
+describe("PDF-only Study View", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it("opens and annotates a PDF even when no lecture track has been added", async () => {
+    render(
+      <StudyBoard2
+        scienceId="hadith_mustalah"
+        bookId="pdf-only-book"
+        bookTitle="PDF-only book"
+        arabicTitle=""
+        languages={{
+          english: {
+            pdf: {
+              filename: "pdf-only-book.pdf",
+              viewUrl: "/pdfs/pdf-only-book.pdf",
+              previewUrl: "/pdfs/pdf-only-book.pdf",
+            },
+            tracks: [],
+          },
+        }}
+        onBack={() => {}}
+        onDashboard={() => {}}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("pdf-page-indicator")).toHaveTextContent("p. 1 / 3");
+    });
+    expect(screen.getByText(/No lecture tracks are registered/)).toBeInTheDocument();
+    expect(screen.queryByLabelText("Select teacher explanation")).not.toBeInTheDocument();
+  });
+});
