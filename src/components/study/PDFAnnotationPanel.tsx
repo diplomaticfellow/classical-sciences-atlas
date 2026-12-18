@@ -28,7 +28,6 @@ import type { YouTubePlayerStatus } from "./YouTubeLecturePlayer";
 
 interface PDFAnnotationPanelProps {
   language: "en" | "ar";
-  currentTrack: Track;
   activePdf: PDFSource;
   teacherPdfPrompt: { trackLabel: string; pdf: PDFSource } | null;
   onAcceptTeacherPdf: () => void;
@@ -62,7 +61,6 @@ const HIGHLIGHT_COLORS = [
 
 export function PDFAnnotationPanel({
   language,
-  currentTrack,
   activePdf,
   teacherPdfPrompt,
   onAcceptTeacherPdf,
