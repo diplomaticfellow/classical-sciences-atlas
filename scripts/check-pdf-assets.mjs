@@ -46,7 +46,22 @@ if (referencedFiles.size === 0) {
   throw new Error("No PDF references were found in the curriculum data.");
 }
 
-for (const filePath of [...referencedFiles].sort()) {
+function collectPdfFiles(directory) {
+  const files = [];
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...collectPdfFiles(entryPath));
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".pdf")) {
+      files.push(entryPath);
+    }
+  }
+  return files;
+}
+
+const allPdfFiles = new Set([...referencedFiles, ...collectPdfFiles(publicRoot)]);
+
+for (const filePath of [...allPdfFiles].sort()) {
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     throw new Error(`Referenced PDF does not exist: ${path.relative(publicRoot, filePath)}`);
   }
@@ -85,4 +100,6 @@ for (const filePath of [...referencedFiles].sort()) {
   }
 }
 
-console.log(`Verified ${referencedFiles.size} unique curriculum PDF asset(s).`);
+console.log(
+  `Verified ${allPdfFiles.size} PDF file(s), including ${referencedFiles.size} unique curriculum reference(s).`,
+);
