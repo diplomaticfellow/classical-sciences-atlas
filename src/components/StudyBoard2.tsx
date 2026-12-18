@@ -96,7 +96,7 @@ export function StudyBoard2({
         lastPos.language ??
         (tracks.ar.some((t) => t.id === lastPos.trackId) ? "ar" : "en");
       const inferredLang: "en" | "ar" =
-        tracks[storedLanguage].length > 0 && pdfs[storedLanguage]
+        tracks[storedLanguage].length > 0
           ? storedLanguage
           : defaultLanguage;
       const langTracks = tracks[inferredLang] ?? [];
@@ -131,6 +131,14 @@ export function StudyBoard2({
   const currentTrack = currentTracks.find((t) => t.id === trackId) ?? currentTracks[0];
   const resolvedTrackId = currentTrack?.id ?? trackId;
   const currentLesson = currentTrack?.lessons[lessonIndex];
+
+  const activePdfFilename = activePdf ? getPdfFilename(activePdf) : null;
+  const annotationStorageKey = activePdf ? getPdfDocumentId(scienceId, bookId, language, activePdf) : null;
+  useEffect(() => {
+    if (annotationStorageKey && activePdfFilename) {
+      migratePDFAnnotationsToDocument(annotationStorageKey, activePdfFilename);
+    }
+  }, [annotationStorageKey, activePdfFilename, migratePDFAnnotationsToDocument]);
 
   // Load general note whenever lesson or teacher changes
   useEffect(() => {
@@ -225,13 +233,6 @@ export function StudyBoard2({
       lessonNumber: lesson.lesson,
     }),
   ).length;
-  const activePdfFilename = activePdf ? getPdfFilename(activePdf) : null;
-  const annotationStorageKey = activePdf ? getPdfDocumentId(scienceId, bookId, language, activePdf) : null;
-  useEffect(() => {
-    if (annotationStorageKey && activePdfFilename) {
-      migratePDFAnnotationsToDocument(annotationStorageKey, activePdfFilename);
-    }
-  }, [annotationStorageKey, activePdfFilename, migratePDFAnnotationsToDocument]);
   const pdfAnnotations = annotationStorageKey
     ? getPDFAnnotationsByFile(annotationStorageKey)
     : activePdfFilename ? getPDFAnnotationsByFile(activePdfFilename) : [];
