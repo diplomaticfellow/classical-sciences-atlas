@@ -10,6 +10,7 @@ Add an object to `sciences`:
 {
   "id": "hadith_mustalah",
   "title": "Hadith & Mustalah",
+  "scienceType": "maqsudiyyah",
   "arabicTitle": "الحديث ومصطلحه",
   "description": "Hadith texts and terminology.",
   "subSciences": [
@@ -74,6 +75,7 @@ Append a book object to that science's `books` array. The IDs must be stable and
 
 ## Rules
 
+- `scienceType` is optional and is either `maqsudiyyah` or `aliyyah`; it controls the landing-library filter.
 - `science` must match the parent science ID; `subScienceId` must match one of its `subSciences[].id` values.
 - `stage` is a number (normally 1–4).
 - A language can contain lecture tracks, a PDF, or both. A PDF is optional; the Study Board still works without one.
@@ -82,7 +84,7 @@ Append a book object to that science's `books` array. The IDs must be stable and
 - PDF files belong under `public/pdfs/...`; use the public URL beginning with `/pdfs/...`. Keep filenames unique where possible. Annotation storage is keyed by science, book, language, and PDF asset; old filename-keyed marks are copied forward automatically.
 - Teacher-specific PDF editions can be set on a track using the same `pdf` object shape.
 - Omit a language key if no material exists in that language. Do not invent placeholder YouTube IDs.
-- The existing Aqidah record has been retained in the unified file. The other six sciences are ready for books to be added.
+- All seven core sciences already have their staged book lists in the unified file (102 book records). For an existing book, edit its object and add the language tracks/PDF metadata; add a new book object only when it is not already listed.
 - Personal notes, lesson notes, lecture timestamps, progress, and PDF annotations are separate from this catalogue and are not overwritten when curriculum JSON is edited.
 
 After editing this one JSON file, commit it. No component or route changes should be necessary.
