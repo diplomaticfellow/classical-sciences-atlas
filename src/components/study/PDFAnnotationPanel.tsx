@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist/types/src/display/api";
 import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
-import { getPdfFilename, type PDFSource, type Track } from "@/data/curriculum";
+import { getPdfFilename, type PDFSource } from "@/data/curriculum";
 import type { NewPDFAnnotationInput, PDFAnnotation } from "@/hooks/useStudyState3";
 import { formatTimestamp } from "@/utils/youtubePlayer";
 import { exportAnnotatedPdf } from "@/utils/pdfExport";
