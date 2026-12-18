@@ -132,7 +132,7 @@ export function PDFAnnotationPanel({
     const onWheel = (event: WheelEvent) => {
       if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
-      setZoom((current) => Math.max(0.6, Math.min(2.4, +(current * Math.exp(-event.deltaY * 0.01)).toFixed(2))));
+      setZoom((current) => Math.max(0.6, Math.min(2.4, +(current * Math.exp(-event.deltaY * 0.002)).toFixed(2))));
     };
 
     root.addEventListener("touchstart", onTouchStart, { passive: true });
