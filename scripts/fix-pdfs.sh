@@ -71,6 +71,12 @@ while IFS= read -r -d '' pdf; do
   fi
 
   echo "NORMALIZING: $rel"
+  if [[ "$(head -c 5 "$pdf")" != "%PDF-" ]]; then
+    echo "FAIL (source does not begin with %PDF-): $rel" >&2
+    ((failed+=1))
+    continue
+  fi
+
   gs_tmp="$(mktemp "${pdf}.gs.XXXXXX")"
   qpdf_tmp="$(mktemp "${pdf}.qpdf.XXXXXX")"
   tmp_files+=("$gs_tmp" "$qpdf_tmp")
