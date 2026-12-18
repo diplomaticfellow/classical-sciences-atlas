@@ -48,6 +48,7 @@ export interface BookData {
 
 export interface ScienceData {
   id: string;
+  scienceType?: "maqsudiyyah" | "aliyyah";
   title: string;
   arabicTitle: string;
   description?: string;
