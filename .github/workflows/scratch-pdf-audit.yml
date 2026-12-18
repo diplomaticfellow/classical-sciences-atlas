@@ -23,6 +23,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y qpdf poppler-utils mupdf-tools python3-pil
           npm ci
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
       - name: Inspect binary integrity, metadata, streams and render sample pages
         shell: bash
         run: |
@@ -195,6 +197,103 @@ jobs:
             if (String(error).includes("Unexpectedly loaded")) throw error;
             console.log("PDF.js rejected the double-encoded URL as expected:", String(error).slice(0, 300));
           }
+          NODE
+          cat > pdfjs-canvas-smoke.html <<'HTML'
+          <!doctype html>
+          <html><head><meta charset="utf-8"><title>PDF.js canvas smoke test</title></head>
+          <body><pre id="result">RUNNING</pre><div id="renders"></div>
+          <script type="module">
+          import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+          import pdfWorkerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url";
+          pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
+          const files = [
+            "[AR] kashf al shubuhat.pdf",
+            "[AR] usul al thalathah.pdf",
+            "[AR] شرح صالح الفوزان - القواعد الأربع.pdf",
+            "[AR] شرح صالح الفوزان - كتاب التوحيد - الملخص.pdf",
+            "[ENG] Al-Qawāʿid Al-Arbaʿ.pdf",
+            "[ENG] Thalāthah Al-Uṣūl.pdf",
+            "[ENG] The Book of Tawḥīd.pdf"
+          ];
+          const report = [];
+          let idx = 0;
+          const canvasContainer = document.getElementById("renders");
+          for (const name of files) {
+            idx++;
+            const url = "/pdfs/aqidah/Stage%201/" + encodeURIComponent(name);
+            const task = pdfjsLib.getDocument({
+              url: url,
+              cMapUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + pdfjsLib.version + "/cmaps/",
+              cMapPacked: true,
+              standardFontDataUrl: "https://cdn.jsdelivr.net/npm/pdfjs-dist@" + pdfjsLib.version + "/standard_fonts/",
+              useWorkerFetch: true,
+              useSystemFonts: true,
+              isEvalSupported: false,
+              verbosity: 0
+            });
+            try {
+              const doc = await task.promise;
+              const pageNumbers = [...new Set([1, Math.max(1, Math.ceil(doc.numPages / 2)), doc.numPages])];
+              const samples = [];
+              for (const pageNumber of pageNumbers) {
+                const pdfPage = await doc.getPage(pageNumber);
+                const v1 = pdfPage.getViewport({ scale: 1 });
+                const viewport = pdfPage.getViewport({ scale: Math.min(1.5, 1200 / v1.width) });
+                const canvas = document.createElement("canvas");
+                canvas.id = "pdf-" + idx + "-page-" + pageNumber;
+                canvas.width = Math.ceil(viewport.width);
+                canvas.height = Math.ceil(viewport.height);
+                const ctx = canvas.getContext("2d", { willReadFrequently: true });
+                await pdfPage.render({ canvasContext: ctx, viewport: viewport }).promise;
+                const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+                let dark = 0, nearBlack = 0, sum = 0, total = canvas.width * canvas.height;
+                for (let i = 0; i < pixels.length; i += 4) {
+                  const lum = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+                  sum += lum;
+                  if (lum <= 40) dark++;
+                  if (lum <= 5) nearBlack++;
+                }
+                canvas.style.cssText = "display:block;width:420px;height:auto;margin:12px;border:1px solid #888";
+                canvasContainer.appendChild(canvas);
+                samples.push({
+                  page: pageNumber, width: canvas.width, height: canvas.height,
+                  meanLuminance: Math.round(sum / total * 10) / 10,
+                  darkPixelsLe40Pct: Math.round(dark / total * 10000) / 100,
+                  nearBlackPixelsLe5Pct: Math.round(nearBlack / total * 10000) / 100
+                });
+              }
+              report.push({ file: name, status: "PASS", pages: doc.numPages, samples: samples });
+              await task.destroy();
+            } catch (error) {
+              report.push({ file: name, status: "FAIL", error: String(error && (error.stack || error)) });
+            }
+          }
+          document.getElementById("result").textContent = JSON.stringify(report, null, 2);
+          document.getElementById("result").dataset.done = "true";
+          window.__pdfjsCanvasAudit = report;
+          </script></body></html>
+          HTML
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          import { chromium } from "playwright";
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 1500, height: 1200 } });
+          page.on("console", msg => { if (msg.type() === "error") console.error("BROWSER", msg.text()); });
+          page.on("pageerror", error => console.error("PAGEERROR", error.stack || error));
+          await page.goto("http://127.0.0.1:4173/pdfjs-canvas-smoke.html", { waitUntil: "networkidle" });
+          await page.waitForFunction(() => document.getElementById("result").dataset.done === "true", { timeout: 180000 });
+          const report = await page.evaluate(() => window.__pdfjsCanvasAudit);
+          fs.writeFileSync("audit-output/pdfjs-canvas-render.json", JSON.stringify(report, null, 2));
+          for (let idx = 0; idx < report.length; idx++) {
+            const n = idx + 1;
+            for (const sample of report[idx].samples || []) {
+              const id = "pdf-" + n + "-page-" + sample.page;
+              await page.locator('[id="' + id + '"]').screenshot({ path: "audit-output/rendered/pdfjs-" + String(n).padStart(2,"0") + "-page" + String(sample.page).padStart(4,"0") + ".png" });
+            }
+          }
+          console.log("PDF.js browser canvas renders:\n" + JSON.stringify(report, null, 2));
+          await browser.close();
+          if (report.some(x => x.status !== "PASS")) process.exitCode = 1;
           NODE
           echo "GitHub delivery comparison (raw file vs blob HTML):"
           curl -sS -L -o /dev/null -w 'RAW STATUS:%{http_code} CONTENT_TYPE:%{content_type} SIZE:%{size_download}\n' 'https://raw.githubusercontent.com/diplomaticfellow/classical-sciences-atlas/main/public/pdfs/aqidah/Stage%201/%5BAR%5D%20usul%20al%20thalathah.pdf'
