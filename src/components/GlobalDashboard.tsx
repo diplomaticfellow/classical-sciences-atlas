@@ -266,7 +266,7 @@ export function GlobalDashboard({ onClose, onOpenScience }: GlobalDashboardProps
               <p className="dashboard-overline">Student Progress & Curriculum</p>
               <h1 className="font-display text-2xl sm:text-3xl text-[#EFE5D2] mt-1">{sectionTitle[section]}</h1>
             </div>
-            <div className="flex items-center gap-2"><button onClick={() => setSection("archive")} className="dashboard-filter inline-flex items-center gap-2"><Search size={13}/> Search <kbd className="text-[10px] opacity-60">⌘K</kbd></button><button onClick={onClose} className="dashboard-close-button" aria-label="Close dashboard">
+            <div className="flex items-center gap-2"><button onClick={() => setSection("archive")} className="dashboard-filter inline-flex items-center gap-2"><Search size={13}/> Search <kbd className="text-[10px] opacity-60">Ctrl/⌘K</kbd></button><button onClick={onClose} className="dashboard-close-button" aria-label="Close dashboard">
               <X size={17} />
             </button></div>
           </header>
