@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
-import { BookOpen, FileText, NotebookPen, Search, Plus, Trash2, ExternalLink, ArrowLeft } from "lucide-react";
+import { BookOpen, NotebookPen, Search, Plus, Trash2, ExternalLink } from "lucide-react";
+import { useStudyState } from "@/hooks/useStudyState3";
 import type { ScienceData, BookData, StudyLanguage } from "@/data/curriculum";
 
 type PersonalNote = {
@@ -37,6 +38,7 @@ export function StudyArchive({
   sciences: ScienceData[];
   onOpenBook: (scienceId: string, bookId: string) => void;
 }) {
+  const { state } = useStudyState();
   const [mode, setMode] = useState<"library" | "notes">("library");
   const [scienceId, setScienceId] = useState("all");
   const [stage, setStage] = useState("all");
@@ -92,6 +94,21 @@ export function StudyArchive({
   };
 
   const noteBooks = sciences.find((science) => science.id === noteScience)?.books ?? [];
+  const queryLower = query.toLowerCase();
+  const globalMatches = query.trim() ? [
+    ...Object.entries(state.generalNotes)
+      .filter(([, body]) => body.toLowerCase().includes(queryLower))
+      .map(([key, body]) => ({ id: "lesson:" + key, kind: "Lesson note", title: key.replaceAll(":", " · "), body })),
+    ...Object.entries(state.timestampedNotes).flatMap(([key, items]) =>
+      items.filter((item) => item.text.toLowerCase().includes(queryLower))
+        .map((item) => ({ id: "timestamp:" + item.id, kind: "Lecture moment", title: key.replaceAll(":", " · "), body: item.text })),
+    ),
+    ...Object.entries(state.pdfAnnotations).flatMap(([filename, items]) =>
+      items.filter((item) => item.type === "text" && item.text.toLowerCase().includes(queryLower))
+        .map((item) => ({ id: "pdf:" + item.id, kind: "PDF text annotation", title: filename + " · Page " + item.page, body: item.type === "text" ? item.text : "" })),
+    ),
+  ] : [];
+
 
   return (
     <div className="dashboard-content space-y-5">
@@ -140,6 +157,14 @@ export function StudyArchive({
         </>}
         {mode === "notes" && <button onClick={() => setEditing((value) => !value)} className="dashboard-open-button !mt-0"><Plus size={14}/> New note</button>}
       </div>
+
+      {query.trim() && (
+        <section className="dashboard-notes-section space-y-2">
+          <div className="flex items-center justify-between"><h3 className="font-display text-lg text-[#EFE5D2]">Global matches in your study data</h3><span className="dashboard-muted-label">{globalMatches.length} matches</span></div>
+          {globalMatches.map((match) => <article key={match.id} className="dashboard-note-card"><p className="dashboard-overline">{match.kind}</p><p className="text-xs text-[#C28D39] mt-1">{match.title}</p><p className="font-body text-sm text-[#EFE5D2]/80 whitespace-pre-wrap mt-2">{match.body}</p></article>)}
+          {globalMatches.length === 0 && <p className="dashboard-empty-state">No matching lesson notes, lecture moments, or text annotations.</p>}
+        </section>
+      )}
 
       {mode === "library" ? (
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-3">
